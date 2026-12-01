@@ -1,20 +1,21 @@
 # Sjællandskort App Roadmap
 
-## Åben opgave - databasen skal flyttes til EU (noteret 2026-12-01)
+## Åben opgave - drift i EU (noteret 2026-12-01)
 
 **Krav:** Databasen må kun ligge i EU.
 
-**Status:** Neon-projektet `BranchesMap` (`silent-dust-44318314`) ligger i USA (`aws-us-east-1`), bekræftet i Neon 2026-12-01. Ifølge [driftsroadmappen](docs/production-readiness-roadmap.md) bruger Production projektets production-branch, og Preview bruger branchen `staging`. Der er ingen rigtige brugere endnu.
+**Status 2026-12-01:** Databasen er flyttet til Neon-projektet `jobvej-eu` (`delicate-cake-61492110`, `aws-eu-central-1`, Frankfurt) med branchene `production` (`br-gentle-star-bh1602b0`) og `staging` (`br-polished-lab-bhezmnwu`). Alle 17 tabeller havde samme rækkeantal og kontrolsum efter kopieringen. Det gamle projekt `BranchesMap` (`silent-dust-44318314`) i USA findes stadig.
 
-**Plan:** Regionen på et eksisterende Neon-projekt kan ikke ændres, så der skal oprettes et nyt projekt i en EU-region (fx `aws-eu-central-1`, Frankfurt).
-
-- [ ] Opret nyt Neon-projekt i EU med en production-branch og en `staging`-branch.
-- [ ] Flyt skema og de data, der skal bevares.
-- [ ] Opdater `DATABASE_URL` i Vercel (Production, Preview og eventuelt Development), i GitHub Actions-secrets og i lokale `.env`-filer.
-- [ ] Test Preview og Production samt de daglige GitHub Actions-jobs.
-- [ ] Slet det gamle projekt i USA, herunder branches og snapshots, når det nye er verificeret.
-- [ ] Opdater projekt- og branch-id'er i dokumentationen.
-- [ ] Afklar, hvor data ellers behandles: Vercel Functions-region, GitHub Actions-runners (jobs med databaseadgang), Resend og backups. At flytte databasen sikrer ikke alene, at data kun behandles i EU.
+- [x] Opret nyt Neon-projekt i EU med en production-branch og en `staging`-branch.
+- [x] Flyt skema og data.
+- [x] Opdater `DATABASE_URL` i Vercel (Production, Development og Preview) og i GitHub Actions-secrets.
+- [x] Test Production og de to daglige GitHub Actions-jobs mod den nye database.
+- [ ] Flyt Vercel Functions til Frankfurt (`fra1` i `vercel.json`), og bekræft det efter udgivelse.
+- [ ] Test Preview mod den nye `staging`-branch.
+- [ ] Giv lokal udvikling og Vercel Development en anden database end production.
+- [ ] Slet det gamle projekt i USA, herunder branches og snapshots.
+- [ ] Opdater de gamle projekt- og branch-id'er i driftsdokumentationen.
+- [ ] Afklar øvrig databehandling uden for EU: GitHub Actions-runners (jobs med databaseadgang), Resend, logs og backups.
 
 ## Første fundamentkrav - danske tegn og UTF-8
 
