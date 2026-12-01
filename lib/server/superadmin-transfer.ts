@@ -60,6 +60,11 @@ export async function transferSuperAdmin({
     return { ok: false as const, reason: "wrong_password" as const };
   }
 
+  // After the demotion the actor would match the rules for a new superadmin.
+  if (targetUserId === actorUserId) {
+    return { ok: false as const, reason: "ineligible" as const };
+  }
+
   try {
     await prisma.$transaction(async (tx) => {
       // The role condition makes a second, simultaneous transfer match nothing.
