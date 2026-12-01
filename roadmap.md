@@ -1,5 +1,21 @@
 # Sjællandskort App Roadmap
 
+## Åben opgave - databasen skal flyttes til EU (noteret 2026-12-01)
+
+**Krav:** Databasen må kun ligge i EU.
+
+**Status:** Neon-projektet `BranchesMap` (`silent-dust-44318314`) ligger i USA (`aws-us-east-1`), bekræftet i Neon 2026-12-01. Ifølge [driftsroadmappen](docs/production-readiness-roadmap.md) bruger Production projektets production-branch, og Preview bruger branchen `staging`. Der er ingen rigtige brugere endnu.
+
+**Plan:** Regionen på et eksisterende Neon-projekt kan ikke ændres, så der skal oprettes et nyt projekt i en EU-region (fx `aws-eu-central-1`, Frankfurt).
+
+- [ ] Opret nyt Neon-projekt i EU med en production-branch og en `staging`-branch.
+- [ ] Flyt skema og de data, der skal bevares.
+- [ ] Opdater `DATABASE_URL` i Vercel (Production, Preview og eventuelt Development), i GitHub Actions-secrets og i lokale `.env`-filer.
+- [ ] Test Preview og Production samt de daglige GitHub Actions-jobs.
+- [ ] Slet det gamle projekt i USA, herunder branches og snapshots, når det nye er verificeret.
+- [ ] Opdater projekt- og branch-id'er i dokumentationen.
+- [ ] Afklar, hvor data ellers behandles: Vercel Functions-region, GitHub Actions-runners (jobs med databaseadgang), Resend og backups. At flytte databasen sikrer ikke alene, at data kun behandles i EU.
+
 ## Første fundamentkrav - danske tegn og UTF-8
 
 Hele projektet skal fra dag 1 kunne håndtere danske tegn korrekt, inklusive `æ`, `ø`, `å`, `Æ`, `Ø`, `Å` og andre almindelige Unicode-tegn.
