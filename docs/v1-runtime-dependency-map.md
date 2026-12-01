@@ -101,13 +101,11 @@ Critical items:
 
 - `APP_BASE_URL`
 - `AUTH_SECRET`
-- `ADMIN_USER_EMAILS`
 
 Used for:
 
 - canonical redirects and origin validation
 - signed session handling
-- admin allowlist resolution
 
 Failure impact:
 

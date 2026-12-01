@@ -1,3 +1,4 @@
+import { deleteAccountData, planAccountDeletion } from "@/lib/server/account-deletion";
 import { disconnectPrismaScriptClient, prisma } from "./prisma-script-client";
 
 function normalizeEmail(email: string) {
@@ -55,86 +56,29 @@ async function main() {
     throw new Error("--email is required.");
   }
 
-  const user = await prisma.user.findUnique({
-    where: { email },
-    select: {
-      id: true,
-      email: true,
-      role: true,
-      createdAt: true,
-      _count: {
-        select: {
-          savedSearches: true,
-          searchFollows: true,
-          auditEvents: true,
-        },
-      },
-    },
-  });
+  const plan = await planAccountDeletion({ email, db: prisma });
 
-  if (!user) {
-    throw new Error(`No user found for ${email}.`);
-  }
-
-  if ((user.role === "admin" || user.role === "superadmin") && !allowAdmin) {
+  if ((plan.user?.role === "admin" || plan.user?.role === "superadmin") && !allowAdmin) {
     throw new Error(
       "Refusing to delete an admin or superadmin account without --allow-admin. Review the account carefully first.",
     );
   }
 
-  const linkedUserEntityAuditEvents = await prisma.auditEvent.count({
-    where: {
-      entityType: "User",
-      entityId: user.id,
-    },
-  });
+  console.log(JSON.stringify({ mode: execute ? "execute" : "dry-run", ...plan }, null, 2));
 
-  console.log(
-    JSON.stringify(
-      {
-        mode: execute ? "execute" : "dry-run",
-        user: {
-          id: user.id,
-          email: user.email,
-          role: user.role,
-          createdAt: user.createdAt.toISOString(),
-        },
-        impact: {
-          savedSearchesDeleted: user._count.savedSearches,
-          searchFollowsDeleted: user._count.searchFollows,
-          auditEventsDetachedByUserRelation: user._count.auditEvents,
-          userEntityAuditEventsRedacted: linkedUserEntityAuditEvents,
-        },
-      },
-      null,
-      2,
-    ),
-  );
-
-  if (!execute) {
-    console.log("Dry-run only. Re-run with --execute to delete the account.");
+  if (!plan.user && Object.values(plan.impact).every((count) => count === 0)) {
+    console.log(`Nothing is stored about ${plan.email}.`);
     return;
   }
 
-  await prisma.$transaction(async (tx) => {
-    await tx.auditEvent.updateMany({
-      where: {
-        entityType: "User",
-        entityId: user.id,
-      },
-      data: {
-        entityId: null,
-      },
-    });
+  if (!execute) {
+    console.log("Dry-run only. Re-run with --execute to delete the data.");
+    return;
+  }
 
-    await tx.user.delete({
-      where: {
-        id: user.id,
-      },
-    });
-  });
-
-  console.log(`Deleted user account ${user.email}.`);
+  const result = await deleteAccountData({ email: plan.email, db: prisma });
+  console.log(JSON.stringify(result, null, 2));
+  console.log(`Deleted the data stored about ${plan.email}.`);
 }
 
 main()

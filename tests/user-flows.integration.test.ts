@@ -10,6 +10,9 @@ const fixtureEmails = [
   `member-${fixture}@example.test`,
   `invited-${fixture}@example.test`,
   `hijack-${fixture}@example.test`,
+  `leaving-${fixture}@example.test`,
+  `xleaving-${fixture}@example.test`,
+  `pending-${fixture}@example.test`,
 ];
 
 function assertSafeIntegrationDatabase() {
@@ -199,6 +202,73 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
   assert.equal(await attempt("mailbox-owner-password"), null, "attempt 11 is rejected even with the right password");
   await prisma.rateLimitBucket.deleteMany({ where: { key: { contains: fixture } } });
 
+  // Deleting a person removes the address from the database and leaves similar addresses alone.
+  const { deleteAccountData, planAccountDeletion } = await import("@/lib/server/account-deletion");
+  const [leavingEmail, neighbourEmail, pendingEmail] = fixtureEmails.slice(5);
+  assert.ok(leavingEmail && neighbourEmail && pendingEmail);
+  const leaving = await prisma.user.create({ data: { email: leavingEmail, locale: "da" } });
+  const logged = async (
+    label: string,
+    data: { userId?: string; entityType: string; entityId?: string; metadata: Record<string, string> },
+  ) => (await prisma.auditEvent.create({ data: { ...data, action: `security.${label}-${fixture}` } })).id;
+  const failureId = await logged("failure", { entityType: "User", metadata: { email: leavingEmail, ip: "192.0.2.1", flow: "login" } });
+  const loginId = await logged("login", { userId: leaving.id, entityType: "User", entityId: leaving.id, metadata: { locale: "da" } });
+  const verifiedId = await logged("verified", { entityType: "User", metadata: { userId: leaving.id } });
+  const neighbourId = await logged("neighbour", { entityType: "User", metadata: { email: neighbourEmail, ip: "192.0.2.2" } });
+  const inOneHour = new Date(Date.now() + 60 * 60 * 1000);
+  const bucketKey = (email: string) => `auth-login:${email}:192.0.2.1`;
+  await prisma.rateLimitBucket.createMany({
+    data: [leavingEmail, neighbourEmail].map((email) => ({ key: bucketKey(email), count: 1, resetAt: inOneHour })),
+  });
+  await prisma.userInvitation.create({
+    data: { email: leavingEmail, tokenHash: `leaving-${fixture}`, invitedByUserId: setup.user.id, expiresAt: inOneHour },
+  });
+
+  const plan = await planAccountDeletion({ email: ` ${leavingEmail.toUpperCase()} ` });
+  assert.equal(plan.impact.auditEventsRedacted, 3);
+  assert.equal(plan.impact.invitationsToAddressDeleted, 1);
+  assert.equal(plan.impact.rateLimitBucketsDeleted, 1);
+  assert.equal(await prisma.user.count({ where: { id: leaving.id } }), 1, "planning deletes nothing");
+
+  assert.deepEqual(await deleteAccountData({ email: leavingEmail }), {
+    userDeleted: true,
+    invitationsToAddressDeleted: 1,
+    auditEventsRedacted: 3,
+    rateLimitBucketsDeleted: 1,
+  });
+  assert.equal(await prisma.user.count({ where: { email: leavingEmail } }), 0);
+  assert.equal(await prisma.userInvitation.count({ where: { email: leavingEmail } }), 0);
+  assert.equal(await prisma.rateLimitBucket.count({ where: { key: bucketKey(leavingEmail) } }), 0);
+  assert.equal(await prisma.rateLimitBucket.count({ where: { key: bucketKey(neighbourEmail) } }), 1);
+  const redacted = await prisma.auditEvent.findMany({ where: { id: { in: [failureId, loginId, verifiedId] } } });
+  assert.equal(redacted.length, 3, "log rows are kept");
+  for (const event of redacted) {
+    assert.equal(event.userId, null);
+    assert.equal(event.entityId, null);
+    const stored = JSON.stringify(event.metadata);
+    assert.ok(!stored.includes(leavingEmail) && !stored.includes(leaving.id) && !stored.includes("192.0.2.1"));
+  }
+  assert.deepEqual((await prisma.auditEvent.findUniqueOrThrow({ where: { id: neighbourId } })).metadata, {
+    email: neighbourEmail,
+    ip: "192.0.2.2",
+  });
+
+  // Someone who was only invited can be deleted too.
+  const pending = await prisma.userInvitation.create({
+    data: { email: pendingEmail, tokenHash: `pending-${fixture}`, invitedByUserId: setup.user.id, expiresAt: inOneHour },
+  });
+  const inviteLogId = await logged("invited", {
+    userId: setup.user.id,
+    entityType: "UserInvitation",
+    entityId: pending.id,
+    metadata: { email: pendingEmail, role: "user" },
+  });
+  assert.equal((await deleteAccountData({ email: pendingEmail })).userDeleted, false);
+  assert.equal(await prisma.userInvitation.count({ where: { id: pending.id } }), 0);
+  const inviteLog = await prisma.auditEvent.findUniqueOrThrow({ where: { id: inviteLogId } });
+  assert.deepEqual(inviteLog.metadata, { role: "user" });
+  assert.equal(inviteLog.userId, setup.user.id, "the inviting administrator stays on the log row");
+
   const retentionNow = new Date("2026-10-02T12:00:00.000Z");
   const oldTokenHash = `old-${fixture}`;
   const freshTokenHash = `fresh-${fixture}`;
@@ -212,4 +282,40 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
   assert.equal(cleanupResult.deleted, 1);
   assert.equal(await prisma.userActionToken.count({ where: { tokenHash: oldTokenHash } }), 0);
   assert.equal(await prisma.userActionToken.count({ where: { tokenHash: freshTokenHash } }), 1);
+
+  const { pruneExpiredData } = await import("@/lib/server/data-retention");
+  const daysBefore = (days: number) => new Date(retentionNow.getTime() - days * 24 * 60 * 60 * 1000);
+  const oldLog = await prisma.auditEvent.create({ data: { action: `old-${fixture}`, createdAt: daysBefore(181) } });
+  const recentLog = await prisma.auditEvent.create({ data: { action: `recent-${fixture}`, createdAt: daysBefore(179) } });
+  const bucketKeys = [`closed-${fixture}`, `open-${fixture}`];
+  await prisma.rateLimitBucket.createMany({
+    data: [
+      { key: `closed-${fixture}`, count: 1, resetAt: daysBefore(1) },
+      { key: `open-${fixture}`, count: 1, resetAt: daysBefore(-1) },
+    ],
+  });
+  const invite = (label: string, expiredDaysAgo: number, acceptedAt?: Date) => ({
+    email: pendingEmail,
+    tokenHash: `${label}-${fixture}`,
+    invitedByUserId: setup.user.id,
+    expiresAt: daysBefore(expiredDaysAgo),
+    acceptedAt,
+  });
+  await prisma.userInvitation.createMany({
+    data: [invite("stale", 31), invite("recently-expired", 29), invite("accepted", 31, daysBefore(32))],
+  });
+  const remaining = async () => ({
+    logs: await prisma.auditEvent.count({ where: { id: { in: [oldLog.id, recentLog.id] } } }),
+    buckets: await prisma.rateLimitBucket.count({ where: { key: { in: bucketKeys } } }),
+    invitations: await prisma.userInvitation.count({ where: { email: pendingEmail } }),
+  });
+
+  await pruneExpiredData({ now: retentionNow, dryRun: true });
+  assert.deepEqual(await remaining(), { logs: 2, buckets: 2, invitations: 3 }, "a dry run deletes nothing");
+  await pruneExpiredData({ now: retentionNow, auditRetentionDays: 365 });
+  assert.deepEqual(await remaining(), { logs: 2, buckets: 1, invitations: 2 }, "an incident keeps old logs");
+  await pruneExpiredData({ now: retentionNow });
+  assert.deepEqual(await remaining(), { logs: 1, buckets: 1, invitations: 2 });
+  await assert.rejects(pruneExpiredData({ now: retentionNow, auditRetentionDays: 30 }), /AUDIT_RETENTION_DAYS/);
+  await prisma.rateLimitBucket.deleteMany({ where: { key: { contains: fixture } } });
 });

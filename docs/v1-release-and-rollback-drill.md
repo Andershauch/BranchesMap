@@ -63,7 +63,6 @@ Prove that the team can release and verify the most important citizen and admin 
 2. Confirm production configuration expectations:
    - `APP_BASE_URL`
    - `AUTH_SECRET`
-   - `ADMIN_USER_EMAILS`
 3. Push the intended release commit to `main`.
 4. Wait for Vercel production deployment to finish.
 5. Record:
@@ -175,7 +174,6 @@ Drill type: tabletop | live
 - Production config checked:
   - [ ] APP_BASE_URL
   - [ ] AUTH_SECRET
-  - [ ] ADMIN_USER_EMAILS
 
 ## Post-deploy checks
 

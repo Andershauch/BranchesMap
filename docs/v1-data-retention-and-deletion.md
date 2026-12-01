@@ -1,6 +1,6 @@
 # JOBVEJ V1 Data Retention and Deletion
 
-Date: 2026-04-18
+Date: 2026-04-18. Updated: 2026-12-01.
 
 ## Purpose
 
@@ -79,12 +79,13 @@ Retention rule for V1:
 
 - retain for 180 days as the default operational period
 - if an event is part of an active incident or abuse investigation, retention may be extended to up to 365 days
-- after the applicable period, events should be pruned during an operations maintenance task
+- the daily cleanup job deletes events older than 180 days
+- during an investigation, set the GitHub repository variable `AUDIT_RETENTION_DAYS` to a number from 181 to 365 before the events reach 180 days, and remove it when the case is closed. The setting keeps all events, not only those in the case
 
 Deletion behavior when a user account is deleted:
 
 - audit rows linked through `userId` are detached from the user record by database relation behavior
-- user-specific audit rows with `entityType = User` should have `entityId` redacted as part of the deletion process
+- the deletion process keeps rows that identify the person, but removes the email address, user id and IP address from their metadata, and clears `entityId` for `User` and `UserInvitation` rows
 
 ### 5. Rate-limit buckets
 
@@ -97,9 +98,16 @@ Retention rule for V1:
 
 - operational only
 - retain no longer than 7 days
-- safe to prune regularly
+- keys can contain an email address and an IP address
+- the daily cleanup job deletes every counter whose time window has closed
 
-### 6. Imported product data
+### 6. Invitations and account tokens
+
+- invitations that are never accepted are deleted by the daily cleanup job 30 days after they expire
+- accepted invitations are kept until the account is deleted
+- account tokens are deleted 30 days after they expire
+
+### 7. Imported product data
 
 Stored data:
 
@@ -144,17 +152,27 @@ The V1 deletion script:
 - finds the user by normalized email
 - shows the impact in dry-run mode by default
 - blocks admin deletion unless `--allow-admin` is supplied
-- redacts `entityId` on `AuditEvent` rows where the deleted user was the direct `User` entity
+- redacts the log rows that identify the person (see section 4)
+- deletes invitations sent to the address and request counters containing it
 - deletes the user record
-- relies on cascade deletion for follows and saved searches
+- relies on cascade deletion for follows, saved searches, account tokens and invitations the user has sent
+- also works without an account, for someone who was only invited or only attempted to sign in
+
+## Daily cleanup job
+
+The GitHub Actions workflow `Clean up expired data` runs `npm run data:cleanup` against production from `main`. To see what would be deleted without deleting it:
+
+- `npm run data:cleanup -- --dry-run`
 
 ## V1 limitations
 
 The following are still true in V1:
 
 - there is no user self-service account deletion flow in the product UI
-- the account-token cleanup workflow is implemented on the staging branch and deletes `UserActionToken` rows 30 days after expiry; it will operate on Production only after merge to `main` and requires the `DATABASE_URL` repository secret
-- audit-event and rate-limit-bucket pruning remain manual operations
+- the cleanup job only runs against the production database
+- deletion does not reach copies outside the database: sent mail in Resend, platform logs in Vercel, and Neon history and snapshots until they expire
+- log rows about other people that a deleted administrator created (for example an invited address) remain until the 180-day limit
+- there is no rule yet for accounts that are never confirmed or no longer used
 - there is no formal legal workflow embedded in the product itself
 
 ## Required operational follow-up

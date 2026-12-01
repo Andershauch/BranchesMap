@@ -11,7 +11,8 @@ Date: 2026-04-18
 - verify latest title-translation DB state is acceptable
 - verify latest daily import status is acceptable
 - verify V1 QA report is still representative of current code
-- verify `APP_BASE_URL`, `AUTH_SECRET`, and `ADMIN_USER_EMAILS` are configured in production
+- verify `APP_BASE_URL` and `AUTH_SECRET` are configured in production
+- verify the admin accounts listed in `/{locale}/admin/users` are still the intended people
 
 ## Release
 

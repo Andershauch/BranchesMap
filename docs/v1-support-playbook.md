@@ -99,6 +99,8 @@ npm run user:delete -- --email user@example.com --execute
 ### Important notes
 
 - default mode is dry-run
+- the command also works for someone who was invited but never created an account
+- it does not remove copies held by suppliers, such as sent mail in Resend or platform logs in Vercel
 - do not delete an admin account casually
 - admin deletion requires explicit approval and:
 
@@ -210,7 +212,7 @@ npm run user:delete -- --email admin@example.com --execute --allow-admin
 
 ### Checks
 
-1. Confirm `ADMIN_USER_EMAILS` is still correct in production configuration.
+1. Ask the superadmin to confirm the account's role and active status in `/{locale}/admin/users`.
 2. Review recent security events:
 
 ```bash
@@ -224,8 +226,8 @@ npm run security:report -- --hours 24
 
 ### Resolution path
 
-- if the account is not on the allowlist:
-  - correct configuration through normal change control
+- if the account has the wrong role or is deactivated:
+  - the superadmin corrects it in `/{locale}/admin/users` through normal change control
 - if admin access broke after deployment:
   - escalate to engineering immediately
 - if only one admin account is affected:

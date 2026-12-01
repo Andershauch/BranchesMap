@@ -85,12 +85,11 @@ Production must not be considered valid unless all of the following are configur
 
 - `APP_BASE_URL`
 - `AUTH_SECRET`
-- `ADMIN_USER_EMAILS`
 
 Operational notes:
 
 - `AUTH_SECRET` must be stored in deployment secrets and rotated outside git
-- `ADMIN_USER_EMAILS` must contain named individual admin accounts only
+- admin access is a role stored in the database, not an environment variable: the first superadmin is created with `SUPERADMIN_SETUP_SECRET`, and the superadmin invites or promotes admins in `/{locale}/admin/users`
 - citizen sessions are configured for a 7-day maximum lifetime with a 12-hour refresh window
 - kiosk entry URLs should use the explicit `?kiosk=1` flag and should not be reused as the mobile handoff target
 
