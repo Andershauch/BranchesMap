@@ -1,7 +1,8 @@
 import { unstable_noStore as noStore } from "next/cache";
 import { notFound } from "next/navigation";
 
-import { isValidLocale, type AppLocale } from "@/lib/i18n/config";
+import { getAccountCopy } from "@/lib/i18n/account-copy";
+import { isRtlLocale, isValidLocale, type AppLocale } from "@/lib/i18n/config";
 import { getUserInvitationByToken } from "@/lib/server/user-invitations";
 
 import { acceptInvitationAction } from "./actions";
@@ -18,46 +19,6 @@ function getStringParam(value: string | string[] | undefined) {
   return typeof value === "string" && value ? value : null;
 }
 
-function getCopy(locale: AppLocale) {
-  if (locale === "da") {
-    return {
-      eyebrow: "Invitation",
-      title: "Fuldfør din konto",
-      intro: "Sæt en adgangskode for at acceptere invitationen og oprette din konto.",
-      invalid: "Invitationen er ugyldig, udløbet eller allerede brugt.",
-      email: "E-mail",
-      role: "Rolle",
-      password: "Adgangskode",
-      passwordHint: "Mindst 10 tegn.",
-      submit: "Opret konto",
-      errors: {
-        missing_fields: "Udfyld adgangskoden.",
-        weak_password: "Adgangskoden er for svag.",
-        email_taken: "Der findes allerede en bruger med den e-mail.",
-        invalid_invitation: "Invitationen er ugyldig, udløbet eller allerede brugt.",
-      },
-    };
-  }
-
-  return {
-    eyebrow: "Invitation",
-    title: "Complete your account",
-    intro: "Set a password to accept the invitation and create your account.",
-    invalid: "The invitation is invalid, expired, or already used.",
-    email: "Email",
-    role: "Role",
-    password: "Password",
-    passwordHint: "At least 10 characters.",
-    submit: "Create account",
-    errors: {
-      missing_fields: "Fill in the password.",
-      weak_password: "The password is too weak.",
-      email_taken: "An account with that email already exists.",
-      invalid_invitation: "The invitation is invalid, expired, or already used.",
-    },
-  };
-}
-
 export default async function InvitePage({ params, searchParams }: InvitePageProps) {
   noStore();
 
@@ -68,15 +29,22 @@ export default async function InvitePage({ params, searchParams }: InvitePagePro
   }
 
   const pageLocale = locale as AppLocale;
-  const text = getCopy(pageLocale);
+  const text = getAccountCopy(pageLocale).invite;
+  const direction = isRtlLocale(pageLocale) ? "rtl" : "ltr";
   const invitation = await getUserInvitationByToken(token);
   const search = await searchParams;
-  const errorKey = getStringParam(search.error) as keyof typeof text.errors | null;
-  const errorMessage = errorKey ? text.errors[errorKey] : null;
+  const errors: Record<string, string> = {
+    missing_fields: text.missingFields,
+    weak_password: text.weakPassword,
+    email_taken: text.emailTaken,
+    invalid_invitation: text.invalid,
+  };
+  const errorKey = getStringParam(search.error) ?? "";
+  const errorMessage = Object.hasOwn(errors, errorKey) ? errors[errorKey] : null;
 
   if (!invitation) {
     return (
-      <main className="min-h-screen bg-[linear-gradient(180deg,#f7f5ef_0%,#eef4f3_100%)] px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
+      <main dir={direction} className="min-h-screen bg-[linear-gradient(180deg,#f7f5ef_0%,#eef4f3_100%)] px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
         <div className="mx-auto flex w-full max-w-md flex-col gap-6 rounded-[2rem] border border-slate-900/10 bg-white/92 p-6 shadow-[0_24px_80px_rgba(15,23,42,0.08)] sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-teal-700">{text.eyebrow}</p>
           <h1 className="text-3xl font-semibold tracking-tight text-slate-900">{text.title}</h1>
@@ -87,7 +55,7 @@ export default async function InvitePage({ params, searchParams }: InvitePagePro
   }
 
   return (
-    <main className="min-h-screen bg-[linear-gradient(180deg,#f7f5ef_0%,#eef4f3_100%)] px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
+    <main dir={direction} className="min-h-screen bg-[linear-gradient(180deg,#f7f5ef_0%,#eef4f3_100%)] px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
       <div className="mx-auto flex w-full max-w-md flex-col gap-6 rounded-[2rem] border border-slate-900/10 bg-white/92 p-6 shadow-[0_24px_80px_rgba(15,23,42,0.08)] sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-teal-700">{text.eyebrow}</p>
         <h1 className="text-3xl font-semibold tracking-tight text-slate-900">{text.title}</h1>
@@ -101,7 +69,7 @@ export default async function InvitePage({ params, searchParams }: InvitePagePro
 
         <div className="rounded-[1.4rem] border border-slate-900/10 bg-slate-50/80 p-4 text-sm text-slate-700">
           <p><span className="font-semibold text-slate-900">{text.email}:</span> {invitation.email}</p>
-          <p className="mt-2"><span className="font-semibold text-slate-900">{text.role}:</span> {invitation.role}</p>
+          <p className="mt-2"><span className="font-semibold text-slate-900">{text.role}:</span> {invitation.role === "admin" ? text.roleAdmin : text.roleUser}</p>
         </div>
 
         <form action={acceptInvitationAction} className="grid gap-4">

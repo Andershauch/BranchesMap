@@ -9,7 +9,7 @@ import { getRuntimeDictionary } from "@/lib/i18n/runtime-dictionaries";
 import { requireAdminUser } from "@/lib/server/auth";
 import { listAppTextTranslations } from "@/lib/server/app-text-translations";
 import { listRecentSecurityAuditEvents } from "@/lib/server/audit";
-import { listUsersForAdmin } from "@/lib/server/users";
+import { countUsersByRole } from "@/lib/server/users";
 
 export const dynamic = "force-dynamic";
 
@@ -31,31 +31,31 @@ function dashboardCopy(locale: AppLocale) {
     return {
       title: "Admin: overblik",
       intro:
-        "Brug admin-forsiden som indgang til brugere, kortstyring, sikkerhed og oversaettelser. De vigtigste vaerktojer er delt op efter opgave i stedet for at vaere samlet paa en side.",
+        "Brug admin-forsiden som indgang til brugere, kortstyring, sikkerhed og oversættelser. De vigtigste værktøjer er delt op efter opgave i stedet for at være samlet på én side.",
       usersTitle: "Brugere",
       usersBody:
-        "Gennemgaa konti og styr hvem der har almindelig admin-adgang. Superadmin-konti styres separat og kan ikke aendres fra denne side.",
+        "Gennemgå konti og styr, hvem der har almindelig admin-adgang. Superadmin-konti styres separat og kan ikke ændres fra denne side.",
       homeMapTitle: "Kortstyring",
       homeMapBody:
-        "Styr hvilke kommuner der vises paa home map, deres prioritet og hvilke kommuner der indgaar i attract mode.",
+        "Styr, hvilke kommuner der vises på forsidekortet, deres prioritet, og hvilke kommuner der indgår i attract mode.",
       securityTitle: "Sikkerhed",
       securityBody:
-        "Gennemgaa de seneste sikkerhedshaendelser og brug siden som foerste stop ved throttling, origin-fejl eller uautoriserede requests.",
+        "Gennemgå de seneste sikkerhedshændelser, og brug siden som første stop ved throttling, origin-fejl eller uautoriserede requests.",
       appTextsTitle: "Systemtekster",
       appTextsBody:
-        "Ret brugerrettede frontend-tekster direkte i runtime-laget med placeholder-validering, reset til filvaerdi og audit logging.",
-      jobindsatsTitle: "Titeloversaettelser",
+        "Ret brugerrettede frontend-tekster direkte i runtime-laget med placeholder-validering, reset til filværdi og audit logging.",
+      jobindsatsTitle: "Titeloversættelser",
       jobindsatsBody:
-        "Vedligehold Jobindsats-titeloversaettelser pr. sprog uden at roere versionsfilerne.",
-      open: "Aabn",
+        "Vedligehold Jobindsats-titeloversættelser pr. sprog uden at røre versionsfilerne.",
+      open: "Åbn",
       totalUsers: "Brugere",
       admins: "Admins",
       visibleCount: "Synlige kommuner",
       attractCount: "Attract-kommuner",
-      securityEvents: "Seneste haendelser",
+      securityEvents: "Seneste hændelser",
       appTextOverrides: "Afviger fra fil",
       appTextTotal: "Redigerbare tekster",
-      recentWindow: "Haendelsesvindue",
+      recentWindow: "Hændelsesvindue",
       titleLocales: "Sprog",
       storage: "Kilde",
     };
@@ -142,12 +142,11 @@ export default async function AdminDashboardPage({ params }: AdminDashboardPageP
       listRecentSecurityAuditEvents(20),
       listAppTextTranslations({ locale: "da", page: 1, pageSize: 1 }),
       listAppTextTranslations({ locale: "da", page: 1, pageSize: 1, filter: "overridden" }),
-      listUsersForAdmin({ query: "", page: 1, pageSize: 100 }),
+      countUsersByRole(),
     ]);
 
   const visibleCount = municipalities.filter((municipality) => municipality.homeMap.isPrimary).length;
   const attractCount = municipalities.filter((municipality) => municipality.homeMap.useInAttractMode).length;
-  const adminCount = usersOverview.rows.filter((user) => user.role === "admin").length;
 
   return (
     <AdminShell
@@ -167,7 +166,7 @@ export default async function AdminDashboardPage({ params }: AdminDashboardPageP
           action={text.open}
           metrics={[
             { label: text.totalUsers, value: String(usersOverview.total) },
-            { label: text.admins, value: String(adminCount) },
+            { label: text.admins, value: String(usersOverview.admin) },
           ]}
         />
 

@@ -11,6 +11,11 @@ Updated: 2026-12-01
 - Staff and administrators must use an invitation. Accepting the single-use invitation confirms control of the invited mailbox.
 - The initial superadmin is created through the one-time setup flow and is marked verified because the deployment owner selected and provisioned that address.
 - Password reset is available only to active, verified accounts. The response is generic whether or not an address exists.
+- A signed-in user can change the password on `/{locale}/account`. The current password is required, attempts are limited to five per account per 15 minutes, outstanding reset links stop working, and every session is signed out. No notification email is sent.
+- The superadmin sees invitations that have not been accepted in `/{locale}/admin/users` and can revoke them, which makes the emailed link stop working.
+- A citizen can delete their own account on `/{locale}/account` with their password and an explicit confirmation. Admin and superadmin accounts cannot be deleted there.
+- The superadmin can transfer the role to an active, confirmed administrator in `/{locale}/admin/users`, confirmed with their password. The former superadmin becomes an admin in the same transaction and both are signed out, so there is always exactly one superadmin. Transfer the role before deleting the superadmin account.
+- The invitation page is available in all supported locales. The invitation email and the admin pages are in Danish and English only.
 - A successful password reset increments `sessionVersion`, invalidating existing JWT sessions on their next authenticated request. Deactivation and role changes do the same.
 
 ## Token handling

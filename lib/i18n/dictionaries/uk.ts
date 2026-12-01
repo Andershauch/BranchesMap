@@ -88,6 +88,7 @@ export const ukDictionary: Dictionary = {
     close: "Закрити меню",
     home: "Карта",
     follows: "Підписки",
+    account: "Мій обліковий запис",
     admin: "Адмін",
     login: "Увійти",
     register: "Створити акаунт",

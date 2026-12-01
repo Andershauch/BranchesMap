@@ -88,6 +88,7 @@ export const plDictionary: Dictionary = {
     close: "Zamknij menu",
     home: "Mapa",
     follows: "Obserwowane",
+    account: "Moje konto",
     admin: "Admin",
     login: "Zaloguj się",
     register: "Utwórz konto",

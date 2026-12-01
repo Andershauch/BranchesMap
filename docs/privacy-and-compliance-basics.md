@@ -77,7 +77,7 @@ For V1, the operational position is:
 
 Current operational deletion handling:
 
-- no self-service deletion exists in the UI yet
+- citizens can delete their own account on `/{locale}/account`
 - operations can process a deletion request with `npm run user:delete -- --email user@example.com`, also for someone who was invited but has no account
 - a daily job deletes data past its retention period; see `docs/v1-data-retention-and-deletion.md`
 - the deletion script defaults to dry-run and requires explicit execution

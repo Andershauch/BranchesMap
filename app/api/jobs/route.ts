@@ -40,7 +40,7 @@ function buildErrorResponse(error: unknown) {
   return jsonSecurityResponse(
     {
       ok: false,
-      error: "Danmarks Statistik API er midlertidigt utilgaengelig eller returnerede uventede data.",
+      error: "Danmarks Statistik API er midlertidigt utilgængelig eller returnerede uventede data.",
     },
     { status },
   );

@@ -74,6 +74,41 @@ export async function createUserInvitation({
   return { ok: true as const, invitation };
 }
 
+/** Invitations that have not been accepted, including expired ones. */
+export async function listPendingInvitations({ take = 50, now = new Date() } = {}) {
+  const where = { acceptedAt: null };
+  const [total, rows] = await Promise.all([
+    prisma.userInvitation.count({ where }),
+    prisma.userInvitation.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      take,
+      select: { id: true, email: true, name: true, role: true, createdAt: true, expiresAt: true },
+    }),
+  ]);
+
+  return {
+    total,
+    rows: rows.map((row) => ({ ...row, isExpired: row.expiresAt.getTime() < now.getTime() })),
+  };
+}
+
+/** Deleting the row makes the emailed link stop working. Accepted invitations are left alone. */
+export async function revokeUserInvitation(id: string) {
+  const invitation = await prisma.userInvitation.findUnique({
+    where: { id },
+    select: { id: true, email: true, role: true },
+  });
+
+  if (!invitation) {
+    return { ok: false as const };
+  }
+
+  const deleted = await prisma.userInvitation.deleteMany({ where: { id, acceptedAt: null } });
+
+  return deleted.count === 1 ? { ok: true as const, invitation } : { ok: false as const };
+}
+
 export async function getUserInvitationByToken(token: string) {
   const tokenHash = hashToken(token);
 

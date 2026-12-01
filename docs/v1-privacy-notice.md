@@ -60,13 +60,13 @@ For V1:
 
 ## Deletion
 
-If you want your account deleted, contact:
+If you want your account deleted and cannot do it yourself, contact:
 
 - `[INSERT SUPPORT EMAIL OR SERVICE DESK]`
 
 When your account is deleted, your email address and IP address are removed from the security log. Copies held by our suppliers, such as sent email and technical logs, and database backups expire according to their own periods.
 
-V1 does not yet provide self-service account deletion inside the app.
+If you can sign in, you can also delete your account yourself on the "My account" page. Administrator accounts are deleted through support.
 
 ## Security basics
 

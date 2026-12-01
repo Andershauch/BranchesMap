@@ -3,6 +3,11 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { signOut } from "@/auth";
+import { recordAuditEvent } from "@/lib/server/audit";
+import { getCurrentUser } from "@/lib/server/auth";
+import { changePassword } from "@/lib/server/password-change";
+import { deleteOwnAccount } from "@/lib/server/self-service-deletion";
 import { recordSecurityEvent } from "@/lib/server/security-events";
 import { createEmailVerificationRequest, requestPasswordReset, resetPassword, verifyEmailAddress } from "@/lib/server/account-tokens";
 import { buildRateLimitKey, consumeDistributedRateLimitGroup, getRateLimitClientIp } from "@/lib/server/rate-limit";
@@ -115,6 +120,74 @@ export async function confirmEmailAction(formData: FormData) {
   loginUrl.searchParams.set("redirectTo", redirectTo);
   if (followMunicipality) loginUrl.searchParams.set("followMunicipality", followMunicipality);
   redirect(`${loginUrl.pathname}${loginUrl.search}`);
+}
+
+export async function changePasswordAction(formData: FormData) {
+  const locale = parseLocaleValue(formData.get("locale"));
+  const user = await getCurrentUser();
+
+  if (!user) {
+    redirect(`/${locale}/login?redirectTo=${encodeURIComponent(`/${locale}/account`)}`);
+  }
+
+  // Passwords are read as submitted, in the same way the other password forms treat them.
+  const result = await changePassword({
+    userId: user.id,
+    currentPassword: parseOptionalString(formData.get("currentPassword")) ?? "",
+    newPassword: parseOptionalString(formData.get("newPassword")) ?? "",
+  });
+
+  if (!result.ok) {
+    if (result.reason === "wrong_password" || result.reason === "throttled") {
+      await recordSecurityEvent({
+        action: result.reason === "throttled" ? "auth_throttled" : "auth_failure",
+        userId: user.id,
+        entityType: "User",
+        metadata: { flow: "password_change" },
+      });
+    }
+
+    redirect(`/${locale}/account?error=${result.reason}`);
+  }
+
+  await recordAuditEvent({ userId: user.id, action: "auth.password_changed", entityType: "User", entityId: user.id });
+  // The old session is no longer valid, so ask for a fresh sign-in.
+  await signOut({ redirectTo: `/${locale}/login?passwordReset=1` });
+}
+
+export async function deleteAccountAction(formData: FormData) {
+  const locale = parseLocaleValue(formData.get("locale"));
+  const user = await getCurrentUser();
+
+  if (!user) {
+    redirect(`/${locale}/login?redirectTo=${encodeURIComponent(`/${locale}/account`)}`);
+  }
+
+  if (formData.get("confirmDeletion") !== "yes") {
+    redirect(`/${locale}/account?deleteError=unconfirmed`);
+  }
+
+  const result = await deleteOwnAccount({
+    userId: user.id,
+    password: parseOptionalString(formData.get("deletePassword")) ?? "",
+  });
+
+  if (!result.ok) {
+    if (result.reason !== "not_allowed") {
+      await recordSecurityEvent({
+        action: result.reason === "throttled" ? "auth_throttled" : "auth_failure",
+        userId: user.id,
+        entityType: "User",
+        metadata: { flow: "account_deletion" },
+      });
+    }
+
+    redirect(`/${locale}/account?deleteError=${result.reason}`);
+  }
+
+  // Deliberately without identifiers: it only records that a deletion happened.
+  await recordAuditEvent({ action: "account.self_deleted", entityType: "User" });
+  await signOut({ redirectTo: `/${locale}/login?accountDeleted=1` });
 }
 
 export async function resetPasswordAction(formData: FormData) {

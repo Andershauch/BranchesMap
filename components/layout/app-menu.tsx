@@ -178,6 +178,9 @@ export function AppMenu({
             {isKioskMode ? null : (
               <MenuLink href={`/${locale}/follows`} label={copy.follows} onClick={closeMenu} />
             )}
+            {user && !isKioskMode ? (
+              <MenuLink href={`/${locale}/account`} label={copy.account} onClick={closeMenu} />
+            ) : null}
             {user?.role === "admin" || user?.role === "superadmin" ? (
               <MenuLink href={`/${locale}/admin`} label={copy.admin} onClick={closeMenu} />
             ) : null}

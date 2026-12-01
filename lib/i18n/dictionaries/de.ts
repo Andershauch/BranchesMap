@@ -88,6 +88,7 @@ export const deDictionary: Dictionary = {
     close: "Menü schließen",
     home: "Karte",
     follows: "Gefolgt",
+    account: "Mein Konto",
     admin: "Admin",
     login: "Anmelden",
     register: "Konto erstellen",

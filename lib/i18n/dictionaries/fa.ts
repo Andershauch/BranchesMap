@@ -88,6 +88,7 @@ export const faDictionary: Dictionary = {
     close: "بستن منو",
     home: "نقشه",
     follows: "دنبال شده‌ها",
+    account: "حساب من",
     admin: "مدیریت",
     login: "ورود",
     register: "ایجاد حساب",

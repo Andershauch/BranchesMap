@@ -214,8 +214,8 @@ export function buildDataFreshnessMessage(locale: StatbankLocale, latestTimeLabe
   }
 
   return allowHistorical
-    ? `Historisk override er aktiv. Det aktuelle svar er baseret paa den valgte officielle periode ${periodLabel}.`
-    : `Kun seneste officielle periode bruges. Det aktuelle svar er baseret paa det nyeste offentliggjorte kvartal ${periodLabel}, ikke live dags- eller maanedsdata.`;
+    ? `Historisk override er aktiv. Det aktuelle svar er baseret på den valgte officielle periode ${periodLabel}.`
+    : `Kun seneste officielle periode bruges. Det aktuelle svar er baseret på det nyeste offentliggjorte kvartal ${periodLabel}, ikke live dags- eller månedsdata.`;
 }
 
 export function createJobsRequest(input: {

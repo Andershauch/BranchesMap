@@ -88,6 +88,7 @@ export const enDictionary: Dictionary = {
     close: "Close menu",
     home: "Map",
     follows: "Following",
+    account: "My account",
     admin: "Admin",
     login: "Log in",
     register: "Create account",

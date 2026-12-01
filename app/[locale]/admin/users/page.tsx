@@ -5,10 +5,14 @@ import { notFound } from "next/navigation";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { intlLocaleMap, isValidLocale, type AppLocale } from "@/lib/i18n/config";
 import { requireSuperAdminUser } from "@/lib/server/auth";
-import { listUsersForAdmin } from "@/lib/server/users";
+import { listSuperAdminCandidates } from "@/lib/server/superadmin-transfer";
+import { listPendingInvitations } from "@/lib/server/user-invitations";
+import { countUsersByRole, listUsersForAdmin } from "@/lib/server/users";
 
 import {
   createUserInvitationAction,
+  revokeUserInvitationAction,
+  transferSuperAdminAction,
   updateUserActiveStateAction,
   updateUserRoleAction,
 } from "./actions";
@@ -41,17 +45,17 @@ function getCopy(locale: AppLocale) {
     return {
       title: "Admin: brugere",
       intro:
-        "Denne side er kun for superadmin. Her kan du gennemgaa konti og styre, hvem der har almindelig admin-adgang.",
-      searchLabel: "Soeg efter navn eller e-mail",
-      searchPlaceholder: "Soeg brugere",
-      search: "Soeg",
+        "Denne side er kun for superadmin. Her kan du gennemgå konti og styre, hvem der har almindelig admin-adgang.",
+      searchLabel: "Søg efter navn eller e-mail",
+      searchPlaceholder: "Søg brugere",
+      search: "Søg",
       summary: "Viser {count} af {total} brugere",
-      empty: "Ingen brugere matcher soegningen.",
+      empty: "Ingen brugere matcher søgningen.",
       saved: "Brugerrolle opdateret.",
       invitationSent: "Invitation sendt.",
       createTitle: "Inviter ny bruger",
       createIntro:
-        "Send en invitation via e-mail, saa brugeren selv opretter sin adgangskode. Brug dette i stedet for manuel password-oprettelse.",
+        "Send en invitation via e-mail, så brugeren selv opretter sin adgangskode. Brug dette i stedet for manuel password-oprettelse.",
       name: "Navn",
       email: "E-mail",
       createRole: "Ny rolle",
@@ -62,21 +66,50 @@ function getCopy(locale: AppLocale) {
       locale: "Sprog",
       createdDate: "Oprettet",
       updated: "Opdateret",
-      savedSearches: "Gemte soegninger",
+      savedSearches: "Gemte søgninger",
       follows: "Follows",
-      promoteAdmin: "Goer til admin",
+      promoteAdmin: "Gør til admin",
       demoteAdmin: "Fjern admin",
       deactivateUser: "Deaktiver bruger",
       reactivateUser: "Genaktiver bruger",
       superadminLocked: "Superadmin styres ikke her",
       previous: "Forrige",
-      next: "Naeste",
+      next: "Næste",
       totalUsers: "Brugere",
       adminUsers: "Admins",
       superAdmins: "Superadmins",
       roleUser: "Bruger",
       roleAdmin: "Admin",
       roleSuperAdmin: "Superadmin",
+      pendingTitle: "Ventende invitationer",
+      pendingEmpty: "Der er ingen ventende invitationer.",
+      pendingShown: "Viser {count} af {total}.",
+      invitedDate: "Sendt",
+      expiresDate: "Udløber",
+      expired: "Udløbet",
+      revoke: "Tilbagekald",
+      revoked: "Invitationen er tilbagekaldt.",
+      transferTitle: "Overdrag superadmin-rollen",
+      transferIntro:
+        "Den valgte administrator bliver superadmin, og du bliver almindelig administrator. I bliver begge logget ud. Kun den nye superadmin kan give rollen tilbage.",
+      transferEmpty: "Der skal være en aktiv, bekræftet administrator, før rollen kan overdrages.",
+      transferTarget: "Ny superadmin",
+      transferChoose: "Vælg administrator",
+      transferPassword: "Din adgangskode",
+      transferConfirm: "Jeg forstår, at jeg mister superadmin-rettighederne",
+      transferSubmit: "Overdrag rollen",
+      errors: {
+        transfer_unconfirmed: "Sæt hak i feltet for at bekræfte overdragelsen.",
+        transfer_wrong_password: "Adgangskoden er forkert.",
+        transfer_ineligible: "Den valgte konto kan ikke modtage rollen.",
+        transfer_throttled: "For mange forsøg. Vent 15 minutter, og prøv igen.",
+        missing_email: "E-mail er påkrævet.",
+        email_taken: "Der findes allerede en bruger med den e-mail.",
+        invite_failed: "Invitationen kunne ikke sendes. Står den på listen over ventende, kom mailen måske ikke afsted. Send den igen, eller tilbagekald den.",
+        revoke_failed: "Invitationen kunne ikke tilbagekaldes. Den er måske allerede brugt eller fjernet.",
+        role_failed: "Rollen kunne ikke ændres.",
+        status_failed: "Brugerens status kunne ikke ændres.",
+      } as Record<string, string>,
     };
   }
 
@@ -119,6 +152,35 @@ function getCopy(locale: AppLocale) {
     roleUser: "User",
     roleAdmin: "Admin",
     roleSuperAdmin: "Superadmin",
+    pendingTitle: "Pending invitations",
+    pendingEmpty: "There are no pending invitations.",
+    pendingShown: "Showing {count} of {total}.",
+    invitedDate: "Sent",
+    expiresDate: "Expires",
+    expired: "Expired",
+    revoke: "Revoke",
+    revoked: "The invitation has been revoked.",
+    transferTitle: "Transfer the superadmin role",
+    transferIntro:
+      "The selected administrator becomes superadmin and you become a regular administrator. Both of you are signed out. Only the new superadmin can give the role back.",
+    transferEmpty: "An active, confirmed administrator is needed before the role can be transferred.",
+    transferTarget: "New superadmin",
+    transferChoose: "Select administrator",
+    transferPassword: "Your password",
+    transferConfirm: "I understand that I lose superadmin rights",
+    transferSubmit: "Transfer role",
+    errors: {
+      transfer_unconfirmed: "Tick the box to confirm the transfer.",
+      transfer_wrong_password: "The password is wrong.",
+      transfer_ineligible: "The selected account cannot receive the role.",
+      transfer_throttled: "Too many attempts. Wait 15 minutes and try again.",
+      missing_email: "Email is required.",
+      email_taken: "An account with that email already exists.",
+      invite_failed: "The invitation could not be sent. If it is listed as pending, the email may not have left. Send it again or revoke it.",
+      revoke_failed: "The invitation could not be revoked. It may already be used or removed.",
+      role_failed: "The role could not be changed.",
+      status_failed: "The user status could not be changed.",
+    } as Record<string, string>,
   };
 }
 
@@ -151,7 +213,10 @@ export default async function AdminUsersPage({ params, searchParams }: PageProps
   const page = getPageParam(search.page);
   const saved = getStringParam(search.saved) === "1";
   const created = getStringParam(search.created) === "1";
-  const errorMessage = getStringParam(search.error);
+  const revoked = getStringParam(search.revoked) === "1";
+  const errorKey = getStringParam(search.error);
+  // Only known codes are shown, so a crafted link cannot put its own text on the page.
+  const errorMessage = Object.hasOwn(text.errors, errorKey) ? text.errors[errorKey] : null;
 
   const currentUser = await requireSuperAdminUser(
     `/${locale}/login?redirectTo=${encodeURIComponent(`/${locale}/admin/users`)}`,
@@ -163,8 +228,11 @@ export default async function AdminUsersPage({ params, searchParams }: PageProps
     pageSize: 20,
   });
 
-  const adminCount = result.rows.filter((user) => user.role === "admin").length;
-  const superAdminCount = result.rows.filter((user) => user.role === "superadmin").length;
+  const [roleCounts, pending, candidates] = await Promise.all([
+    countUsersByRole(),
+    listPendingInvitations(),
+    listSuperAdminCandidates(),
+  ]);
 
   return (
     <AdminShell
@@ -239,6 +307,48 @@ export default async function AdminUsersPage({ params, searchParams }: PageProps
         </div>
       </form>
 
+      <section
+        aria-labelledby="pending-invitations"
+        className="grid gap-3 rounded-[1.4rem] border border-slate-900/10 bg-slate-50/80 px-4 py-4"
+      >
+        <h2 id="pending-invitations" className="text-lg font-semibold text-slate-900">{text.pendingTitle}</h2>
+        {pending.rows.length === 0 ? <p className="text-sm text-slate-600">{text.pendingEmpty}</p> : null}
+        {pending.total > pending.rows.length ? (
+          <p className="text-sm text-slate-600">
+            {text.pendingShown.replace("{count}", String(pending.rows.length)).replace("{total}", String(pending.total))}
+          </p>
+        ) : null}
+        <ul className="grid gap-2">
+          {pending.rows.map((invitation) => (
+            <li
+              key={invitation.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"
+            >
+              <div>
+                <p dir="auto" className="font-semibold text-slate-900">{invitation.email}</p>
+                <p className="mt-1">
+                  {roleLabel(invitation.role, pageLocale)} · {text.invitedDate}: {formatDate(invitation.createdAt, pageLocale)} · {text.expiresDate}: {formatDate(invitation.expiresAt, pageLocale)}
+                </p>
+                {invitation.isExpired ? <p className="mt-1 font-semibold text-rose-700">{text.expired}</p> : null}
+              </div>
+              <form action={revokeUserInvitationAction}>
+                <input type="hidden" name="pageLocale" value={pageLocale} />
+                <input type="hidden" name="invitationId" value={invitation.id} />
+                <input type="hidden" name="query" value={query} />
+                <input type="hidden" name="page" value={String(result.page)} />
+                <button
+                  type="submit"
+                  aria-label={`${text.revoke}: ${invitation.email}`}
+                  className="inline-flex rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-100"
+                >
+                  {text.revoke}
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <form className="grid gap-3 rounded-[1.4rem] border border-slate-900/10 bg-slate-50/80 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_auto]">
         <label className="flex flex-col gap-2 text-sm font-medium text-slate-700">
           <span>{text.searchLabel}</span>
@@ -263,15 +373,15 @@ export default async function AdminUsersPage({ params, searchParams }: PageProps
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-[1.4rem] border border-slate-900/10 bg-slate-50/80 p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{text.totalUsers}</p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">{result.total}</p>
+          <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">{roleCounts.total}</p>
         </div>
         <div className="rounded-[1.4rem] border border-slate-900/10 bg-slate-50/80 p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{text.adminUsers}</p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">{adminCount}</p>
+          <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">{roleCounts.admin}</p>
         </div>
         <div className="rounded-[1.4rem] border border-slate-900/10 bg-slate-50/80 p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{text.superAdmins}</p>
-          <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">{superAdminCount}</p>
+          <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">{roleCounts.superadmin}</p>
         </div>
       </div>
 
@@ -280,6 +390,7 @@ export default async function AdminUsersPage({ params, searchParams }: PageProps
         <div className="flex flex-wrap items-center gap-3">
           {created ? <p className="font-medium text-teal-700">{text.invitationSent}</p> : null}
           {saved ? <p className="font-medium text-teal-700">{text.saved}</p> : null}
+          {revoked ? <p className="font-medium text-teal-700">{text.revoked}</p> : null}
         </div>
       </div>
 
@@ -395,6 +506,43 @@ export default async function AdminUsersPage({ params, searchParams }: PageProps
           ))}
         </div>
       )}
+
+      <section
+        aria-labelledby="superadmin-transfer"
+        className="grid gap-3 rounded-[1.4rem] border border-amber-200 bg-amber-50/60 px-4 py-4"
+      >
+        <h2 id="superadmin-transfer" className="text-lg font-semibold text-slate-900">{text.transferTitle}</h2>
+        <p className="text-sm leading-6 text-slate-600">{candidates.length ? text.transferIntro : text.transferEmpty}</p>
+        {candidates.length ? (
+          <form action={transferSuperAdminAction} className="grid gap-3 sm:grid-cols-2">
+            <input type="hidden" name="pageLocale" value={pageLocale} />
+            <label className="flex flex-col gap-2 text-sm font-medium text-slate-700">
+              <span>{text.transferTarget}</span>
+              <select name="targetUserId" required defaultValue="" className="rounded-xl border border-slate-300 bg-white px-3 py-3">
+                <option value="" disabled>{text.transferChoose}</option>
+                {candidates.map((candidate) => (
+                  <option key={candidate.id} value={candidate.id}>
+                    {candidate.name?.trim() ? `${candidate.name} (${candidate.email})` : candidate.email}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-2 text-sm font-medium text-slate-700">
+              <span>{text.transferPassword}</span>
+              <input type="password" name="transferPassword" required autoComplete="current-password" className="rounded-xl border border-slate-300 bg-white px-3 py-3" />
+            </label>
+            <label className="flex items-start gap-3 text-sm text-slate-700 sm:col-span-2">
+              <input type="checkbox" name="confirmTransfer" value="yes" required className="mt-1" />
+              <span>{text.transferConfirm}</span>
+            </label>
+            <div className="sm:col-span-2">
+              <button type="submit" className="inline-flex rounded-full bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-700">
+                {text.transferSubmit}
+              </button>
+            </div>
+          </form>
+        ) : null}
+      </section>
 
       {result.pageCount > 1 ? (
         <div className="flex items-center justify-between gap-3">

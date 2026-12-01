@@ -13,6 +13,8 @@ const fixtureEmails = [
   `leaving-${fixture}@example.test`,
   `xleaving-${fixture}@example.test`,
   `pending-${fixture}@example.test`,
+  `account-${fixture}@example.test`,
+  `revoked-${fixture}@example.test`,
 ];
 
 function assertSafeIntegrationDatabase() {
@@ -204,7 +206,7 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
 
   // Deleting a person removes the address from the database and leaves similar addresses alone.
   const { deleteAccountData, planAccountDeletion } = await import("@/lib/server/account-deletion");
-  const [leavingEmail, neighbourEmail, pendingEmail] = fixtureEmails.slice(5);
+  const [leavingEmail, neighbourEmail, pendingEmail, accountEmail, revokedEmail] = fixtureEmails.slice(5);
   assert.ok(leavingEmail && neighbourEmail && pendingEmail);
   const leaving = await prisma.user.create({ data: { email: leavingEmail, locale: "da" } });
   const logged = async (
@@ -268,6 +270,92 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
   const inviteLog = await prisma.auditEvent.findUniqueOrThrow({ where: { id: inviteLogId } });
   assert.deepEqual(inviteLog.metadata, { role: "user" });
   assert.equal(inviteLog.userId, setup.user.id, "the inviting administrator stays on the log row");
+
+  // A pending invitation can be listed and revoked, after which its link is dead.
+  assert.ok(accountEmail && revokedEmail);
+  let revokedUrl: string | undefined;
+  const toRevoke = await invitations.createUserInvitation({
+    email: revokedEmail,
+    locale: "da",
+    role: "user",
+    invitedByUserId: setup.user.id,
+    sendEmail: async ({ inviteUrl: url }) => { revokedUrl = url; },
+  });
+  assert.equal(toRevoke.ok, true);
+  const revokedToken = new URL(revokedUrl!).pathname.split("/").at(-1)!;
+  const pendingList = await invitations.listPendingInvitations();
+  assert.ok(pendingList.rows.some((row) => row.email === revokedEmail && !row.isExpired));
+  assert.ok(!pendingList.rows.some((row) => row.email === invitedEmail), "accepted invitations are not pending");
+  assert.equal((await invitations.revokeUserInvitation(toRevoke.invitation.id)).ok, true);
+  assert.equal(await invitations.getUserInvitationByToken(revokedToken), null);
+  assert.equal((await invitations.revokeUserInvitation(toRevoke.invitation.id)).ok, false);
+  const acceptedRow = await prisma.userInvitation.findFirstOrThrow({ where: { email: invitedEmail } });
+  assert.equal((await invitations.revokeUserInvitation(acceptedRow.id)).ok, false, "accepted invitations are kept");
+
+  // Role counts cover every account.
+  const roleCounts = await users.countUsersByRole();
+  assert.equal(roleCounts.total, await prisma.user.count());
+  assert.equal(roleCounts.admin, await prisma.user.count({ where: { role: "admin" } }));
+  assert.equal(roleCounts.superadmin, 1);
+
+  // A signed-in user can change the password, which ends other sessions and reset links.
+  const { changePassword } = await import("@/lib/server/password-change");
+  const holder = await prisma.user.create({
+    data: { email: accountEmail, passwordHash: hashPassword("current-password-2026"), emailVerifiedAt: new Date() },
+  });
+  await prisma.userActionToken.create({
+    data: { userId: holder.id, purpose: "password_reset", tokenHash: `reset-${fixture}`, expiresAt: new Date(Date.now() + 60_000) },
+  });
+  const change = (currentPassword: string, newPassword: string) =>
+    changePassword({ userId: holder.id, currentPassword, newPassword });
+  assert.deepEqual(await change("not-the-password", "a-new-password-2026"), { ok: false, reason: "wrong_password" });
+  assert.deepEqual(await change("current-password-2026", "short"), { ok: false, reason: "weak_password" });
+  assert.deepEqual(await change("current-password-2026", "current-password-2026"), { ok: false, reason: "same_password" });
+  assert.deepEqual(await change("current-password-2026", "a-new-password-2026"), { ok: true });
+  const changed = await prisma.user.findUniqueOrThrow({ where: { id: holder.id } });
+  assert.equal(changed.sessionVersion, holder.sessionVersion + 1);
+  assert.equal((await users.authenticateUser({ email: accountEmail, password: "current-password-2026" })).ok, false);
+  assert.equal((await users.authenticateUser({ email: accountEmail, password: "a-new-password-2026" })).ok, true);
+  assert.equal(await prisma.userActionToken.count({ where: { userId: holder.id, consumedAt: null } }), 0);
+  assert.deepEqual(await change("wrong-again", "yet-another-password"), { ok: false, reason: "wrong_password" });
+  assert.deepEqual(await change("a-new-password-2026", "yet-another-password"), { ok: false, reason: "throttled" }, "attempt 6 is rejected");
+  await prisma.rateLimitBucket.deleteMany({ where: { key: `auth-password-change:${holder.id}` } });
+
+  // Citizens can delete their own account with their password; administrators cannot.
+  const { deleteOwnAccount } = await import("@/lib/server/self-service-deletion");
+  assert.deepEqual(await deleteOwnAccount({ userId: holder.id, password: "not-the-password" }), {
+    ok: false,
+    reason: "wrong_password",
+  });
+  assert.deepEqual(await deleteOwnAccount({ userId: accepted.user.id, password: "integration-invited-password" }), {
+    ok: false,
+    reason: "not_allowed",
+  });
+  assert.equal(await prisma.user.count({ where: { id: { in: [holder.id, accepted.user.id] } } }), 2);
+  assert.deepEqual(await deleteOwnAccount({ userId: holder.id, password: "a-new-password-2026" }), { ok: true });
+  assert.equal(await prisma.user.count({ where: { id: holder.id } }), 0);
+  await prisma.rateLimitBucket.deleteMany({ where: { key: { startsWith: "auth-account-delete:" } } });
+
+  // The superadmin role moves to another administrator, and there is always exactly one.
+  const { transferSuperAdmin, listSuperAdminCandidates } = await import("@/lib/server/superadmin-transfer");
+  const superadminCount = () => prisma.user.count({ where: { role: "superadmin" } });
+  assert.ok((await listSuperAdminCandidates()).some((candidate) => candidate.id === accepted.user.id));
+  const transfer = (targetUserId: string, password = "integration-superadmin-password") =>
+    transferSuperAdmin({ actorUserId: setup.user.id, targetUserId, password });
+  assert.deepEqual(await transfer(accepted.user.id, "not-the-password"), { ok: false, reason: "wrong_password" });
+  assert.deepEqual(await transfer(registration.user.id), { ok: false, reason: "ineligible" });
+  assert.deepEqual(await transfer(setup.user.id), { ok: false, reason: "ineligible" }, "not to oneself");
+  assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: setup.user.id } })).role, "superadmin", "a failed transfer changes nothing");
+  const before = await prisma.user.findMany({ where: { id: { in: [setup.user.id, accepted.user.id] } }, orderBy: { id: "asc" } });
+  assert.deepEqual(await transfer(accepted.user.id), { ok: true });
+  const afterTransfer = await prisma.user.findMany({ where: { id: { in: [setup.user.id, accepted.user.id] } }, orderBy: { id: "asc" } });
+  assert.equal(afterTransfer.find((row) => row.id === accepted.user.id)?.role, "superadmin");
+  assert.equal(afterTransfer.find((row) => row.id === setup.user.id)?.role, "admin");
+  assert.deepEqual(afterTransfer.map((row) => row.sessionVersion), before.map((row) => row.sessionVersion + 1));
+  assert.equal(await superadminCount(), 1);
+  assert.deepEqual(await transfer(accepted.user.id), { ok: false, reason: "wrong_password" }, "the former superadmin cannot transfer");
+  assert.equal(await superadminCount(), 1);
+  await prisma.rateLimitBucket.deleteMany({ where: { key: { startsWith: "auth-superadmin-transfer:" } } });
 
   const retentionNow = new Date("2026-10-02T12:00:00.000Z");
   const oldTokenHash = `old-${fixture}`;

@@ -25,8 +25,8 @@ export const daDictionary: Dictionary = {
     title: "Kommunekort med rigtige grænser for Sjælland",
     intro:
       "Kortet bruger nu officielle kommunegeometrier fra Dataforsyningen. Hver kommune kan klikkes direkte, og de tre mest repræsenterede brancher vises som ikonbadge oven på fladen.",
-    handoffTitle: "Tag JOBVEJ med paa mobilen",
-    handoffBody: "Scan koden og aabn samme indgang paa din telefon. Derefter kan appen installeres derfra.",
+    handoffTitle: "Tag JOBVEJ med på mobilen",
+    handoffBody: "Scan koden, og åbn samme indgang på din telefon. Derefter kan appen installeres derfra.",
     handoffScanLabel: "Scan for mobilversion",
     municipalitiesBadge: "kommuner i kortet",
     boundariesBadge: "officielle kommunegrænser",
@@ -34,7 +34,7 @@ export const daDictionary: Dictionary = {
     utf8Action: "Test UTF-8 API",
     mapTitle: "Kommunekort",
     mapDescription:
-      "Kortet bruger den nuvaerende geografi for version 1 beta. Bornholm og Lolland-Falster er bevidst udeladt, fordi scope her er selve Sjælland og Amager-kommunerne.",
+      "Kortet bruger den nuværende geografi for version 1 beta. Bornholm og Lolland-Falster er bevidst udeladt, fordi scope her er selve Sjælland og Amager-kommunerne.",
     mapNote:
       "Næste iteration kan bruge samme struktur til mere præcise labels, søgning, zoom og senere live-data pr. kommune.",
     mapAriaLabel: "Kort over Sjællands kommuner",
@@ -88,6 +88,7 @@ export const daDictionary: Dictionary = {
     close: "Luk menu",
     home: "Kort",
     follows: "Følger",
+    account: "Min konto",
     admin: "Admin",
     login: "Log ind",
     register: "Opret bruger",
