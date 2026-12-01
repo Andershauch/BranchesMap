@@ -14,7 +14,7 @@ This note verifies that the previously implemented hardening baseline is still r
 - `AUTH_SECRET` is now treated as an explicit production requirement.
 - citizen sessions are configured for a 7-day maximum lifetime and 12-hour update window.
 - Admin access is role-based.
-- admin access is centralized through the `ADMIN_USER_EMAILS` allowlist.
+- admin access is centralized in the `User.role` field and the checks in `lib/server/auth.ts`. (Corrected 2026-12-01: an earlier version described an `ADMIN_USER_EMAILS` allowlist, which the code does not use.)
 - Private pages require authenticated user context.
 - Admin pages and admin actions require admin context.
 - User-scoped data mutations remain scoped by `userId`.

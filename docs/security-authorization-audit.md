@@ -81,7 +81,7 @@ privacy retention work, security monitoring thresholds, and kiosk/mobile flow is
 - citizen session lifetime is capped and explicitly configured in code
 - canonical production redirects and absolute URLs are anchored to `APP_BASE_URL`
 - role-based admin authorization
-- named admin allowlist via `ADMIN_USER_EMAILS`
+- admin roles stored in the database and managed only by the superadmin
 - origin checks for cookie-authenticated mutation routes
 - `no-store` on private pages
 - CSP and baseline security headers

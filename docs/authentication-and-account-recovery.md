@@ -31,7 +31,7 @@ Existing rows receive `emailVerifiedAt = null` when the additive column is intro
 
 ## Operational follow-up
 
-- A daily GitHub Actions cleanup workflow and `npm run auth:cleanup-tokens` remove action tokens after their 30-day retention window. The workflow is restricted to `main` and requires the production `DATABASE_URL` repository secret; it will run in Production only after this change is merged.
+- A daily GitHub Actions cleanup workflow and `npm run data:cleanup` remove action tokens after their 30-day retention window, together with other data past its retention period (see `docs/v1-data-retention-and-deletion.md`). The workflow is restricted to `main` and requires the production `DATABASE_URL` repository secret.
 - Preview mail delivery was confirmed on 2026-10-02 with an approved mailbox. The account received and used the verification link; staging records the account as active and verified. The first attempt happened before `RESEND_API_KEY` was added to Preview; a Preview redeployment was needed to load the key.
 - Administrator MFA or organizational SSO is deferred by the project owner. Credentials authentication does not provide MFA; do not broaden administrator access until a solution and rollout are approved.
 - Browser coverage exercises a seeded password-reset link, successful sign-in with the new password, and rejection of token reuse. Database integration coverage exercises single-use behavior and session invalidation.

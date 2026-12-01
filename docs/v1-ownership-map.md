@@ -62,7 +62,7 @@ Responsible for:
 
 Responsible for:
 
-- reviewing `ADMIN_USER_EMAILS`
+- reviewing admin accounts in `/{locale}/admin/users`
 - admin access governance
 - admin-side operational follow-up
 

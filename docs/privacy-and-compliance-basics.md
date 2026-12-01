@@ -78,7 +78,8 @@ For V1, the operational position is:
 Current operational deletion handling:
 
 - no self-service deletion exists in the UI yet
-- operations can process a deletion request with `npm run user:delete -- --email user@example.com`
+- operations can process a deletion request with `npm run user:delete -- --email user@example.com`, also for someone who was invited but has no account
+- a daily job deletes data past its retention period; see `docs/v1-data-retention-and-deletion.md`
 - the deletion script defaults to dry-run and requires explicit execution
 
 ## Authentication and admin position for V1
@@ -88,7 +89,7 @@ Current operational deletion handling:
 - secure cookies are required in production
 - `APP_BASE_URL` is required in production so redirects and same-origin checks use one canonical origin
 - `AUTH_SECRET` is a production requirement and must be managed as a deployment secret
-- admin access is allowlist-based through `ADMIN_USER_EMAILS`
+- admin access is a role stored in the database; only the superadmin can invite, promote or demote admins
 - admin access must only be granted to named individual accounts, never shared accounts
 
 ## Reception and kiosk privacy position
@@ -103,7 +104,7 @@ Current operational deletion handling:
 The following still remain outside the current V1 baseline:
 
 - formal legal-basis mapping per data category
-- full retention and deletion automation
+- retention rules for accounts that are never confirmed or no longer used
 - formal privacy notice inside the product UI flow
 - supplier/data-processor review pack
 - incident response governance beyond engineering notes

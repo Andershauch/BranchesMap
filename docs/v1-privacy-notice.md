@@ -1,6 +1,6 @@
 # JOBVEJ V1 Privacy Notice
 
-Date: 2026-04-18
+Date: 2026-04-18. Updated: 2026-12-01.
 
 ## Status
 
@@ -54,13 +54,17 @@ For V1:
 
 - account data is kept until you ask for deletion or support initiates an approved deletion
 - follows and saved searches are deleted when your account is deleted
-- security and audit events are normally kept for 180 days
+- security and audit events are normally kept for 180 days, and up to 365 days while an incident is investigated
+- counters used to limit repeated attempts can contain your email address and IP address; they are deleted by a daily cleanup after their time window closes
+- invitations that are not accepted are deleted 30 days after they expire
 
 ## Deletion
 
 If you want your account deleted, contact:
 
 - `[INSERT SUPPORT EMAIL OR SERVICE DESK]`
+
+When your account is deleted, your email address and IP address are removed from the security log. Copies held by our suppliers, such as sent email and technical logs, and database backups expire according to their own periods.
 
 V1 does not yet provide self-service account deletion inside the app.
 

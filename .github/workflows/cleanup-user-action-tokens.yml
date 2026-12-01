@@ -1,4 +1,4 @@
-name: Clean up expired account tokens
+name: Clean up expired data
 
 on:
   workflow_dispatch:
@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 10
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # Optional repository variable. Raise it (max 365) while an incident is investigated.
+      AUDIT_RETENTION_DAYS: ${{ vars.AUDIT_RETENTION_DAYS }}
 
     steps:
       - name: Check out repository
@@ -37,5 +39,5 @@ jobs:
       - name: Generate Prisma client
         run: npm run db:generate
 
-      - name: Delete expired account action tokens
-        run: npm run auth:cleanup-tokens
+      - name: Delete data past its retention period
+        run: npm run data:cleanup

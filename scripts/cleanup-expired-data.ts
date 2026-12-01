@@ -1,11 +1,15 @@
 import "dotenv/config";
 
-import { pruneExpiredUserActionTokens } from "@/lib/server/action-token-maintenance";
+import { parseAuditRetentionDays, pruneExpiredData } from "@/lib/server/data-retention";
 import { disconnectPrismaScriptClient, prisma } from "./prisma-script-client";
 
 async function main() {
-  const result = await pruneExpiredUserActionTokens({ db: prisma });
-  console.log(JSON.stringify({ deleted: result.deleted, retentionDays: 30, cutoff: result.cutoff.toISOString() }));
+  const result = await pruneExpiredData({
+    auditRetentionDays: parseAuditRetentionDays(process.env.AUDIT_RETENTION_DAYS),
+    dryRun: process.argv.includes("--dry-run"),
+    db: prisma,
+  });
+  console.log(JSON.stringify(result));
 }
 
 main()
