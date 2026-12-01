@@ -9,6 +9,9 @@ function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }
 
+// Compared against when no password exists, so unknown addresses cost as much as known ones.
+const placeholderPasswordHash = hashPassword("placeholder-for-timing-only");
+
 export function validatePassword(password: string) {
   return password.trim().length >= 10;
 }
@@ -23,14 +26,17 @@ export async function hasSuperAdminAccount() {
   return count > 0;
 }
 
+/**
+ * Public registration stores no password. The password is chosen when the
+ * mailbox owner confirms the address, so a stranger who registers someone
+ * else's email can never sign in to that account.
+ */
 export async function registerUser({
   email,
-  password,
   name,
   locale,
 }: {
   email: string;
-  password: string;
   name?: string;
   locale: string;
 }) {
@@ -41,14 +47,10 @@ export async function registerUser({
     return { ok: false as const, reason: "email_taken" };
   }
 
-  if (!validatePassword(password)) {
-    return { ok: false as const, reason: "weak_password" };
-  }
-
   const user = await prisma.user.create({
     data: {
       email: normalizedEmail,
-      passwordHash: hashPassword(password),
+      passwordHash: null,
       name: name?.trim() || null,
       locale,
       role: "user",
@@ -63,7 +65,10 @@ export async function authenticateUser({ email, password }: { email: string; pas
   const normalizedEmail = normalizeEmail(email);
   const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
 
-  if (!user?.passwordHash) {
+  const passwordMatches = verifyPassword(password, user?.passwordHash ?? placeholderPasswordHash);
+
+  // Account state is only revealed to someone who knows the password.
+  if (!user?.passwordHash || !passwordMatches) {
     return {
       ok: false as const,
       reason: "invalid_credentials" as const,
@@ -74,13 +79,6 @@ export async function authenticateUser({ email, password }: { email: string; pas
     return {
       ok: false as const,
       reason: "deactivated_account" as const,
-    };
-  }
-
-  if (!verifyPassword(password, user.passwordHash)) {
-    return {
-      ok: false as const,
-      reason: "invalid_credentials" as const,
     };
   }
 

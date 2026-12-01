@@ -70,21 +70,6 @@ function consumeAuthAttemptLimit(namespace: string, email: string, requestHeader
   ]);
 }
 
-function consumeAuthFailureLimit(namespace: string, email: string, requestHeaders: Headers) {
-  return consumeDistributedRateLimitGroup([
-    {
-      key: buildRateLimitKey(`${namespace}-ip`, requestHeaders),
-      limit: namespace === "auth-login-failure" ? 25 : 20,
-      windowMs: 30 * 60 * 1000,
-    },
-    {
-      key: buildRateLimitKey(namespace, requestHeaders, email || "unknown"),
-      limit: namespace === "auth-login-failure" ? 5 : 4,
-      windowMs: 30 * 60 * 1000,
-    },
-  ]);
-}
-
 export async function loginAction(formData: FormData) {
   // Login is throttled on both IP and email dimensions to make low-volume abuse
   // more expensive without blocking normal reception traffic.
@@ -118,7 +103,6 @@ export async function loginAction(formData: FormData) {
   }
 
   if (!email || !password) {
-    await consumeAuthFailureLimit("auth-login-failure", email, requestHeaders);
     await recordSecurityEvent({
       action: "auth_failure",
       entityType: "User",
@@ -149,7 +133,6 @@ export async function loginAction(formData: FormData) {
       redirect(withParams(`/${locale}/verify-email`, { sent: "1", redirectTo, followMunicipality }));
     }
 
-    await consumeAuthFailureLimit("auth-login-failure", email, requestHeaders);
     await recordSecurityEvent({
       action: "auth_failure",
       entityType: "User",
@@ -215,7 +198,6 @@ export async function registerAction(formData: FormData) {
   const locale = parseLocaleValue(formData.get("locale"));
   const redirectTo = parseSafeRedirectPath(locale, formData.get("redirectTo"), `/${locale}/follows`);
   const email = parseNormalizedEmail(formData.get("email"));
-  const password = parseOptionalString(formData.get("password"));
   const name = parseOptionalString(formData.get("name"));
   const followMunicipality = parseOptionalString(formData.get("followMunicipality"));
   const requestHeaders = await getAuthRequestHeaders();
@@ -223,7 +205,6 @@ export async function registerAction(formData: FormData) {
   const throttle = await consumeAuthAttemptLimit("auth-register", email, requestHeaders);
 
   if (!throttle.allowed) {
-    await consumeAuthFailureLimit("auth-register-failure", email, requestHeaders);
     await recordSecurityEvent({
       action: "auth_throttled",
       entityType: "User",
@@ -242,8 +223,7 @@ export async function registerAction(formData: FormData) {
     );
   }
 
-  if (!email || !password) {
-    await consumeAuthFailureLimit("auth-register-failure", email, requestHeaders);
+  if (!email) {
     await recordSecurityEvent({
       action: "auth_failure",
       entityType: "User",
@@ -265,7 +245,6 @@ export async function registerAction(formData: FormData) {
 
   const result = await registerUser({
     email,
-    password,
     name: name ?? undefined,
     locale,
   });
@@ -280,7 +259,6 @@ export async function registerAction(formData: FormData) {
       redirect(withParams(`/${locale}/verify-email`, { sent: "1", redirectTo, followMunicipality }));
     }
 
-    await consumeAuthFailureLimit("auth-register-failure", email, requestHeaders);
     await recordSecurityEvent({
       action: "auth_failure",
       entityType: "User",

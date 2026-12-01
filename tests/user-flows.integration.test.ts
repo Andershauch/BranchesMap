@@ -9,6 +9,7 @@ const fixtureEmails = [
   `second-superadmin-${fixture}@example.test`,
   `member-${fixture}@example.test`,
   `invited-${fixture}@example.test`,
+  `hijack-${fixture}@example.test`,
 ];
 
 function assertSafeIntegrationDatabase() {
@@ -33,6 +34,7 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
     import("@/lib/server/account-tokens"),
   ]);
   const { pruneExpiredUserActionTokens } = await import("@/lib/server/action-token-maintenance");
+  const { authorizeCredentials } = await import("@/lib/server/credentials-auth");
   cleanup = async () => {
     await prisma.user.deleteMany({ where: { email: { in: fixtureEmails } } });
     await prisma.$disconnect();
@@ -40,8 +42,8 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
 
   assert.equal(await prisma.user.count({ where: { role: "superadmin" } }), 0, "CI database must start without a superadmin");
 
-  const [superadminEmail, secondSuperadminEmail, memberEmail, invitedEmail] = fixtureEmails;
-  assert.ok(superadminEmail && secondSuperadminEmail && memberEmail && invitedEmail);
+  const [superadminEmail, secondSuperadminEmail, memberEmail, invitedEmail, hijackEmail] = fixtureEmails;
+  assert.ok(superadminEmail && secondSuperadminEmail && memberEmail && invitedEmail && hijackEmail);
 
   const setup = await users.createInitialSuperAdmin({
     email: ` ${superadminEmail.toUpperCase()} `,
@@ -62,17 +64,16 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
 
   const registration = await users.registerUser({
     email: ` ${memberEmail.toUpperCase()} `,
-    password: "integration-member-password",
     name: "CI Member",
     locale: "da",
   });
   assert.equal(registration.ok, true);
   assert.equal(registration.user.email, memberEmail);
   assert.equal(registration.user.role, "user");
-  assert.equal((await users.authenticateUser({ email: memberEmail, password: "wrong-password" })).ok, false);
+  assert.equal(registration.user.passwordHash, null, "registration stores no password");
   assert.deepEqual(await users.authenticateUser({ email: memberEmail, password: "integration-member-password" }), {
     ok: false,
-    reason: "email_not_verified",
+    reason: "invalid_credentials",
   });
 
   let verificationUrl: string | undefined;
@@ -88,8 +89,13 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
   const storedVerification = await prisma.userActionToken.findFirst({ where: { userId: registration.user.id, purpose: "email_verification" } });
   assert.ok(storedVerification);
   assert.notEqual(storedVerification.tokenHash, verificationToken, "database stores only a hash of the verification token");
-  assert.equal((await accountTokens.verifyEmailAddress(verificationToken)).ok, true);
-  assert.equal((await accountTokens.verifyEmailAddress(verificationToken)).ok, false, "verification token is single-use");
+  assert.deepEqual(await accountTokens.verifyEmailAddress({ token: verificationToken, password: "short" }), {
+    ok: false,
+    reason: "weak_password",
+  });
+  const verification = { token: verificationToken, password: "integration-member-password" };
+  assert.equal((await accountTokens.verifyEmailAddress(verification)).ok, true);
+  assert.equal((await accountTokens.verifyEmailAddress(verification)).ok, false, "verification token is single-use");
   assert.equal((await users.authenticateUser({ email: ` ${memberEmail.toUpperCase()} `, password: "integration-member-password" })).ok, true);
 
   let resetUrl: string | undefined;
@@ -141,6 +147,57 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
     reason: "invalid_invitation",
   });
   assert.equal((await users.authenticateUser({ email: invitedEmail, password: "integration-invited-password" })).ok, true);
+
+  // An account someone else prepared with their own password must not keep that password.
+  const { hashPassword } = await import("@/lib/server/password");
+  const preparedAccount = await prisma.user.create({
+    data: { email: hijackEmail, passwordHash: hashPassword("stranger-chosen-password"), locale: "da" },
+  });
+  assert.deepEqual(await users.authenticateUser({ email: hijackEmail, password: "stranger-chosen-password" }), {
+    ok: false,
+    reason: "email_not_verified",
+  });
+  let ownerUrl: string | undefined;
+  await accountTokens.createEmailVerificationRequest({
+    userId: preparedAccount.id,
+    email: hijackEmail,
+    locale: "da",
+    sendEmail: async ({ verificationUrl: url }) => { ownerUrl = url; },
+  });
+  assert.ok(ownerUrl);
+  const ownerToken = new URL(ownerUrl).searchParams.get("token");
+  assert.ok(ownerToken);
+  assert.equal((await accountTokens.verifyEmailAddress({ token: ownerToken, password: "mailbox-owner-password" })).ok, true);
+  assert.equal((await users.authenticateUser({ email: hijackEmail, password: "stranger-chosen-password" })).ok, false);
+  assert.equal((await users.authenticateUser({ email: hijackEmail, password: "mailbox-owner-password" })).ok, true);
+
+  // Account state is only revealed together with the correct password.
+  await prisma.user.update({ where: { id: preparedAccount.id }, data: { isActive: false } });
+  assert.deepEqual(await users.authenticateUser({ email: hijackEmail, password: "wrong-password" }), {
+    ok: false,
+    reason: "invalid_credentials",
+  });
+  assert.deepEqual(await users.authenticateUser({ email: hijackEmail, password: "mailbox-owner-password" }), {
+    ok: false,
+    reason: "deactivated_account",
+  });
+  await prisma.user.update({ where: { id: preparedAccount.id }, data: { isActive: true } });
+
+  // The credentials path throttles by itself, also when the login form is bypassed.
+  const clientHeaders = new Headers({ "x-forwarded-for": `test-client-${fixture}` });
+  const attempt = (password: string, headers = clientHeaders) =>
+    authorizeCredentials({ email: hijackEmail, password, headers });
+  assert.equal(
+    await attempt("mailbox-owner-password", new Headers({ cookie: "jobvej_kiosk=1" })),
+    null,
+    "no sign-in on a kiosk",
+  );
+  assert.equal((await attempt("mailbox-owner-password"))?.email, hijackEmail);
+  for (let guess = 0; guess < 9; guess += 1) {
+    assert.equal(await attempt(`wrong-password-${guess}`), null);
+  }
+  assert.equal(await attempt("mailbox-owner-password"), null, "attempt 11 is rejected even with the right password");
+  await prisma.rateLimitBucket.deleteMany({ where: { key: { contains: fixture } } });
 
   const retentionNow = new Date("2026-10-02T12:00:00.000Z");
   const oldTokenHash = `old-${fixture}`;

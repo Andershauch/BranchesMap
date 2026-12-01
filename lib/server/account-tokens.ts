@@ -120,9 +120,11 @@ export async function getEmailVerificationRequest(token: string) {
   return { email: request.user.email };
 }
 
-export async function verifyEmailAddress(token: string) {
-  if (!token || token.length > 128) return { ok: false as const };
+export async function verifyEmailAddress({ token, password }: { token: string; password: string }) {
+  if (!token || token.length > 128) return { ok: false as const, reason: "invalid_token" as const };
+  if (!validatePassword(password)) return { ok: false as const, reason: "weak_password" as const };
   const tokenHash = createHash("sha256").update(token).digest("hex");
+  const passwordHash = hashPassword(password);
   const now = new Date();
 
   return prisma.$transaction(async (tx) => {
@@ -137,7 +139,7 @@ export async function verifyEmailAddress(token: string) {
       request.consumedAt ||
       request.expiresAt <= now
     ) {
-      return { ok: false as const };
+      return { ok: false as const, reason: "invalid_token" as const };
     }
 
     const consumed = await tx.userActionToken.updateMany({
@@ -150,11 +152,12 @@ export async function verifyEmailAddress(token: string) {
       data: { consumedAt: now },
     });
 
-    if (consumed.count !== 1) return { ok: false as const };
+    if (consumed.count !== 1) return { ok: false as const, reason: "invalid_token" as const };
 
+    // Replaces any password set before the mailbox owner confirmed the address.
     const user = await tx.user.update({
       where: { id: request.userId },
-      data: { emailVerifiedAt: now },
+      data: { emailVerifiedAt: now, passwordHash, sessionVersion: { increment: 1 } },
       select: { id: true, email: true },
     });
 

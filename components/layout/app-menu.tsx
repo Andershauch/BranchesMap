@@ -53,9 +53,11 @@ function MenuLink({ href, label, onClick }: { href: string; label: string; onCli
 export function AppMenu({
   locale,
   user,
+  kioskDevice,
 }: {
   locale: AppLocale;
   user: MenuUser | null;
+  kioskDevice: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [installPromptEvent, setInstallPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
@@ -65,7 +67,7 @@ export function AppMenu({
   const isRtl = isRtlLocale(locale);
   const displayName = user?.name?.trim() ? user.name : user?.email ?? "";
   const isDevRuntime = isDevelopmentRuntime();
-  const isKioskMode = searchParams.get("kiosk") === "1";
+  const isKioskMode = kioskDevice || searchParams.get("kiosk") === "1";
 
   useEffect(() => {
     if (!open) {
@@ -173,7 +175,9 @@ export function AppMenu({
           </p>
           <nav className="mt-2 grid gap-1">
             <MenuLink href={`/${locale}`} label={copy.home} onClick={closeMenu} />
-            <MenuLink href={`/${locale}/follows`} label={copy.follows} onClick={closeMenu} />
+            {isKioskMode ? null : (
+              <MenuLink href={`/${locale}/follows`} label={copy.follows} onClick={closeMenu} />
+            )}
             {user?.role === "admin" || user?.role === "superadmin" ? (
               <MenuLink href={`/${locale}/admin`} label={copy.admin} onClick={closeMenu} />
             ) : null}
@@ -214,8 +218,8 @@ export function AppMenu({
           </div>
         </div>
 
-        <div className="mt-auto border-t border-[var(--md-sys-color-outline-variant)] pt-4">
-          {user ? (
+        <div className={`mt-auto border-t border-[var(--md-sys-color-outline-variant)] pt-4 ${isKioskMode ? "hidden" : ""}`}>
+          {isKioskMode ? null : user ? (
             <form action={logoutAction}>
               <input type="hidden" name="locale" value={locale} />
               <button

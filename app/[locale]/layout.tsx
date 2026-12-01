@@ -11,6 +11,7 @@ import { MapTopBarControls } from "@/components/layout/map-topbar-controls";
 import { isRtlLocale, isValidLocale, locales, type AppLocale } from "@/lib/i18n/config";
 import { getRuntimeDictionary } from "@/lib/i18n/runtime-dictionaries";
 import { getCurrentUser } from "@/lib/server/auth";
+import { isKioskDevice } from "@/lib/server/kiosk-device";
 
 type LocaleLayoutProps = {
   children: React.ReactNode;
@@ -61,7 +62,11 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   }
 
   const activeLocale = locale as AppLocale;
-  const [dictionary, user] = await Promise.all([getRuntimeDictionary(activeLocale), getCurrentUser()]);
+  const [dictionary, user, kioskDevice] = await Promise.all([
+    getRuntimeDictionary(activeLocale),
+    getCurrentUser(),
+    isKioskDevice(),
+  ]);
   const displayName = user?.name?.trim() ? user.name : user?.email ?? null;
   const supportingText = dictionary.header.appTagline;
   const direction = isRtlLocale(activeLocale) ? "rtl" : "ltr";
@@ -109,6 +114,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
               <AppMenu
                 locale={activeLocale}
                 user={user ? { email: user.email, name: user.name, role: user.role } : null}
+                kioskDevice={kioskDevice}
               />
             </div>
           </div>

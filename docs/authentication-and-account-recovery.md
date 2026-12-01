@@ -1,10 +1,13 @@
 # Authentication and account recovery
 
-Updated: 2026-10-02
+Updated: 2026-12-01
 
 ## Account policy
 
-- Public registration creates a citizen account with `emailVerifiedAt = null`. The account cannot sign in until its mailbox is verified.
+- Public registration creates a citizen account with `emailVerifiedAt = null` and no password. The password is chosen on the confirmation page, so only someone with access to the mailbox can set it. Confirming an address replaces any password stored earlier.
+- Sign-in attempts are throttled inside the Auth.js credentials provider (`lib/server/credentials-auth.ts`), per client and per client and email address, so calling the callback endpoint directly does not bypass the limit. There is no limit per account across different client addresses.
+- Account state (deactivated or unverified) is only revealed together with the correct password.
+- No one can sign in on a kiosk screen. See the kiosk section in the README.
 - Staff and administrators must use an invitation. Accepting the single-use invitation confirms control of the invited mailbox.
 - The initial superadmin is created through the one-time setup flow and is marked verified because the deployment owner selected and provisioned that address.
 - Password reset is available only to active, verified accounts. The response is generic whether or not an address exists.

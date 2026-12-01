@@ -8,6 +8,8 @@ import { getMunicipalitySummaries } from "@/lib/data/municipalities";
 import { isValidLocale, locales, type AppLocale } from "@/lib/i18n/config";
 import { getRuntimeDictionary } from "@/lib/i18n/runtime-dictionaries";
 import { getTrustedAppBaseUrl } from "@/lib/server/request-origin";
+import { resolveKioskMode } from "@/lib/kiosk-mode";
+import { isKioskDevice } from "@/lib/server/kiosk-device";
 
 type LocalizedHomePageProps = {
   params: Promise<{
@@ -51,7 +53,7 @@ export default async function LocalizedHomePage({ params, searchParams }: Locali
     searchParams,
   ]);
   const requestedFocusSlug = getStringParam(search.focus);
-  const kioskModeEnabled = getStringParam(search.kiosk) === "1";
+  const kioskModeEnabled = resolveKioskMode(getStringParam(search.kiosk), await isKioskDevice());
   const kioskTravelOrigin = kioskModeEnabled ? getKioskTravelOrigin() : null;
   const initialFocusedSlug = municipalities.some((municipality) => municipality.slug === requestedFocusSlug)
     ? requestedFocusSlug

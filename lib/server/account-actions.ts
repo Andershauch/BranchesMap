@@ -92,9 +92,18 @@ export async function confirmEmailAction(formData: FormData) {
   const token = parseOptionalString(formData.get("token")) ?? "";
   const redirectTo = parseSafeRedirectPath(locale, formData.get("redirectTo"), `/${locale}/follows`);
   const followMunicipality = parseOptionalString(formData.get("followMunicipality"));
-  const verified = await verifyEmailAddress(token);
+  const password = parseOptionalString(formData.get("password")) ?? "";
+  const verified = await verifyEmailAddress({ token, password });
 
-  if (!verified.ok) redirect(`/${locale}/verify-email?invalid=1`);
+  if (!verified.ok) {
+    if (verified.reason === "weak_password") {
+      const retry = new URLSearchParams({ token, redirectTo, error: "weak_password" });
+      if (followMunicipality) retry.set("followMunicipality", followMunicipality);
+      redirect(`/${locale}/verify-email/confirm?${retry.toString()}`);
+    }
+
+    redirect(`/${locale}/verify-email?invalid=1`);
+  }
 
   await recordSecurityEvent({
     action: "auth_email_verified",

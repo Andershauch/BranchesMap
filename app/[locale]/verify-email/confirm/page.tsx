@@ -31,6 +31,14 @@ export default async function ConfirmEmailPage({ params, searchParams }: Props) 
             <input type="hidden" name="token" value={token} />
             <input type="hidden" name="redirectTo" value={redirectTo} />
             {typeof search.followMunicipality === "string" ? <input type="hidden" name="followMunicipality" value={search.followMunicipality} /> : null}
+            {search.error === "weak_password" ? (
+              <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{copy.weakPassword}</p>
+            ) : null}
+            <label className="grid gap-2 text-sm font-medium">
+              {copy.password}
+              <input type="password" name="password" required minLength={10} autoComplete="new-password" className="rounded-2xl border border-slate-300 px-4 py-3" />
+              <span className="text-xs font-normal text-slate-500">{copy.hint}</span>
+            </label>
             <button className="rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white">{copy.submit}</button>
           </form>
         ) : (

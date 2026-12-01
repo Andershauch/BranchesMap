@@ -12,6 +12,7 @@ import {
   buildMunicipalityTopIndustriesHeading,
 } from "@/lib/municipality-presentation";
 import { getCurrentUser } from "@/lib/server/auth";
+import { isKioskDevice } from "@/lib/server/kiosk-device";
 import { getMunicipalitySearchStateForUser, markMunicipalityFollowUpdatesSeen } from "@/lib/server/search-follows";
 
 export const dynamic = "force-dynamic";
@@ -68,6 +69,7 @@ export default async function MunicipalityPage({ params, searchParams }: Municip
       )[1]
     : { isSaved: false, isFollowing: false };
 
+  const kioskDevice = await isKioskDevice();
   const activeLocale = locale as AppLocale;
   const isRtl = isRtlLocale(activeLocale);
   const industryOverview = municipality.industryOverview.map((industry) => ({
@@ -125,30 +127,34 @@ export default async function MunicipalityPage({ params, searchParams }: Municip
                 </div>
               ) : null}
 
-              <div className="mt-6 flex flex-wrap gap-3">
-                <form action="/api/follows" method="post">
-                  <input type="hidden" name="locale" value={locale} />
-                  <input type="hidden" name="intent" value="follow-municipality" />
-                  <input type="hidden" name="municipalitySlug" value={municipality.slug} />
-                  <input type="hidden" name="returnTo" value={`/${locale}/kommuner/${municipality.slug}`} />
-                  <button
-                    type="submit"
-                    disabled={searchState.isFollowing}
-                    className={`inline-flex rounded-full px-4 py-3 text-sm font-semibold transition ${
-                      searchState.isFollowing
-                        ? "bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-surface)]"
-                        : "bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] hover:opacity-95"
-                    }`}
-                  >
-                    {followButtonLabel}
-                  </button>
-                </form>
-                <Link
-                  href={`/${locale}/follows`}
-                  className="inline-flex rounded-full bg-[var(--md-sys-color-surface-container-high)] px-4 py-3 text-sm font-medium text-[var(--md-sys-color-on-surface)] transition hover:bg-[var(--md-sys-color-surface-container-highest)]"
-                >
-                  {followsLabel}
-                </Link>
+              <div className={kioskDevice ? "hidden" : "mt-6 flex flex-wrap gap-3"}>
+                {kioskDevice ? null : (
+                  <>
+                    <form action="/api/follows" method="post">
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="intent" value="follow-municipality" />
+                      <input type="hidden" name="municipalitySlug" value={municipality.slug} />
+                      <input type="hidden" name="returnTo" value={`/${locale}/kommuner/${municipality.slug}`} />
+                      <button
+                        type="submit"
+                        disabled={searchState.isFollowing}
+                        className={`inline-flex rounded-full px-4 py-3 text-sm font-semibold transition ${
+                          searchState.isFollowing
+                            ? "bg-[var(--md-sys-color-secondary-container)] text-[var(--md-sys-color-on-surface)]"
+                            : "bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)] hover:opacity-95"
+                        }`}
+                      >
+                        {followButtonLabel}
+                      </button>
+                    </form>
+                    <Link
+                      href={`/${locale}/follows`}
+                      className="inline-flex rounded-full bg-[var(--md-sys-color-surface-container-high)] px-4 py-3 text-sm font-medium text-[var(--md-sys-color-on-surface)] transition hover:bg-[var(--md-sys-color-surface-container-highest)]"
+                    >
+                      {followsLabel}
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
 
