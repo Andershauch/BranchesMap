@@ -7,7 +7,7 @@ import {
   getConfiguredAuthSecret,
 } from "@/lib/server/auth-config";
 import { getTrustedAppBaseUrl } from "@/lib/server/request-origin";
-import { authenticateUser } from "@/lib/server/users";
+import { authorizeCredentials } from "@/lib/server/credentials-auth";
 
 /**
  * Central Auth.js configuration for citizen and admin sessions.
@@ -15,7 +15,7 @@ import { authenticateUser } from "@/lib/server/users";
  * Security assumptions:
  * - production must provide a canonical app origin through APP_BASE_URL
  * - AUTH_SECRET is expected in production so JWT sessions are signed consistently
- * - credentials auth delegates password verification to lib/server/users
+ * - credentials auth delegates throttling and password verification to lib/server/credentials-auth
  *
  * Risk points:
  * - redirect handling is security-sensitive and must stay aligned with the canonical origin model
@@ -41,26 +41,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         const email = typeof credentials?.email === "string" ? credentials.email : "";
         const password = typeof credentials?.password === "string" ? credentials.password : "";
 
-        if (!email || !password) {
-          return null;
-        }
-
-        const result = await authenticateUser({ email, password });
-        if (!result.ok) {
+        const user = await authorizeCredentials({ email, password, headers: request.headers });
+        if (!user) {
           return null;
         }
 
         return {
-          id: result.user.id,
-          email: result.user.email,
-          name: result.user.name,
-          locale: result.user.locale,
-          role: result.user.role,
-          sessionVersion: result.user.sessionVersion,
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          locale: user.locale,
+          role: user.role,
+          sessionVersion: user.sessionVersion,
         };
       },
     }),

@@ -116,9 +116,18 @@ PWA-sporet er bevidst konservativt lige nu:
 
 ## Kiosk-mode
 
-Kiosk-mode er lavet til reception-touchskærme og er kun aktiv, når siden åbnes med `?kiosk=1`.
+Kiosk-mode er lavet til reception-touchskærme. Den slås til ved at åbne siden med `?kiosk=1`.
 
-Det betyder:
+Skærmen er fælles, så **der kan ikke logges ind i kiosk-mode**:
+
+- `?kiosk=1` markerer browseren med en cookie, så kiosk-mode også gælder efter navigation uden flaget
+- en eksisterende session fjernes
+- login, oprettelse, egne sider, admin og tilhørende API'er er spærret
+- menuen viser hverken login, oprettelse eller fulgte kommuner
+
+En browser frigives igen ved at åbne `/da?kiosk=0`. Det er nødvendigt, hvis `?kiosk=1` er blevet åbnet på en almindelig computer for at teste. Den gamle session kommer ikke tilbage.
+
+Det betyder også:
 
 - QR-handoff-card vises kun i kiosk-mode
 - attract-mode og idle reset kører kun i kiosk-mode

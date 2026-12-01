@@ -93,9 +93,30 @@ test("email verification is required before a new member can sign in", async ({ 
   await expect(page).toHaveURL(/\/da\/verify-email\?sent=1(?:&.*)?$/);
 
   await page.goto("/da/verify-email/confirm?token=e2e-email-verify-token-2026");
+  await page.waitForLoadState("networkidle");
+  await page.locator('input[name="password"]').fill(password);
   await page.getByRole("button", { name: "Bekræft min e-mail" }).click();
   await expect(page).toHaveURL(/\/da\/login\?verified=1/);
   await signIn(page, "pending-verify@e2e.branchesmap.test");
+});
+
+test("a kiosk signs out an existing session and offers no sign-in", async ({ page }) => {
+  await signIn(page, "member@e2e.branchesmap.test");
+
+  await page.goto("/da?kiosk=1");
+  await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByRole("button", { name: "Log ud" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Log ind" })).toHaveCount(0);
+
+  // The lock stays after the query flag is gone.
+  await page.goto("/da/login");
+  await expect(page).toHaveURL(/\/da\?kiosk=1$/);
+  await page.goto("/da/follows");
+  await expect(page).toHaveURL(/\/da\?kiosk=1$/);
+
+  // Releasing the device does not bring the old session back.
+  await page.goto("/da/follows?kiosk=0");
+  await expect(page).toHaveURL(/\/da\/login/);
 });
 
 test("kiosk mode exposes the kiosk manifest and QR handoff", async ({ page }) => {

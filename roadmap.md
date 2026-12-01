@@ -4,16 +4,17 @@
 
 **Krav:** Databasen må kun ligge i EU.
 
-**Status 2026-12-01:** Databasen er flyttet til Neon-projektet `jobvej-eu` (`delicate-cake-61492110`, `aws-eu-central-1`, Frankfurt) med branchene `production` (`br-gentle-star-bh1602b0`) og `staging` (`br-polished-lab-bhezmnwu`). Alle 17 tabeller havde samme rækkeantal og kontrolsum efter kopieringen. Det gamle projekt `BranchesMap` (`silent-dust-44318314`) i USA findes stadig.
+**Status 2026-12-01:** Databasen er flyttet til Neon-projektet `jobvej-eu` (`delicate-cake-61492110`, `aws-eu-central-1`, Frankfurt) med branchene `production` (`br-gentle-star-bh1602b0`) og `staging` (`br-polished-lab-bhezmnwu`). Alle 17 tabeller havde samme rækkeantal og kontrolsum efter kopieringen. Det gamle projekt `BranchesMap` (`silent-dust-44318314`) i USA er slettet.
 
 - [x] Opret nyt Neon-projekt i EU med en production-branch og en `staging`-branch.
 - [x] Flyt skema og data.
 - [x] Opdater `DATABASE_URL` i Vercel (Production, Development og Preview) og i GitHub Actions-secrets.
 - [x] Test Production og de to daglige GitHub Actions-jobs mod den nye database.
-- [ ] Flyt Vercel Functions til Frankfurt (`fra1` i `vercel.json`), og bekræft det efter udgivelse.
+- [x] Flyt Vercel Functions til Frankfurt (`fra1` i `vercel.json`), og bekræft det efter udgivelse.
 - [ ] Test Preview mod den nye `staging`-branch.
-- [ ] Giv lokal udvikling og Vercel Development en anden database end production.
-- [ ] Slet det gamle projekt i USA, herunder branches og snapshots.
+- [ ] Giv lokal udvikling og Vercel Development en anden database end production (udskudt 2026-12-01).
+- [x] Slet det gamle projekt i USA, herunder branches og snapshots (slettet 2026-12-01; Neon kan gendanne det indtil 2026-12-08 kl. 09:45 UTC).
+- [ ] Efter 2026-12-08: bekræft, at det slettede projekt ikke længere kan gendannes.
 - [ ] Opdater de gamle projekt- og branch-id'er i driftsdokumentationen.
 - [ ] Afklar øvrig databehandling uden for EU: GitHub Actions-runners (jobs med databaseadgang), Resend, logs og backups.
 

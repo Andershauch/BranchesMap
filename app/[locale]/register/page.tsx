@@ -6,6 +6,7 @@ import { registerAction } from "@/lib/server/auth-actions";
 import { getCurrentUser } from "@/lib/server/auth";
 import { isRtlLocale, isValidLocale, type AppLocale } from "@/lib/i18n/config";
 import { getRuntimeDictionary } from "@/lib/i18n/runtime-dictionaries";
+import { getAccountCopy } from "@/lib/i18n/account-copy";
 
 type RegisterPageProps = {
   params: Promise<{
@@ -48,7 +49,8 @@ export default async function RegisterPage({ params, searchParams }: RegisterPag
   }
 
   const errorKey = getStringParam(search.error) as keyof typeof copy.errors | null;
-  const errorMessage = errorKey ? copy.errors[errorKey] : null;
+  const accountCopy = getAccountCopy(activeLocale).register;
+  const errorMessage = errorKey === "missing_fields" ? accountCopy.missingEmail : errorKey ? copy.errors[errorKey] : null;
   const loginHref = `/${locale}/login?redirectTo=${encodeURIComponent(redirectTo)}${followMunicipality ? `&followMunicipality=${encodeURIComponent(followMunicipality)}` : ""}`;
 
   return (
@@ -107,18 +109,7 @@ export default async function RegisterPage({ params, searchParams }: RegisterPag
               />
             </label>
 
-            <label className="grid gap-2 text-sm font-medium text-slate-700">
-              {copy.password}
-              <input
-                type="password"
-                name="password"
-                required
-                autoComplete="new-password"
-                minLength={10}
-                className="rounded-2xl border border-slate-300 bg-white px-4 py-3 text-start text-base text-slate-900 outline-none transition focus:border-teal-500"
-              />
-              <span className="text-xs text-slate-500">{copy.passwordHint}</span>
-            </label>
+            <p className="text-xs leading-5 text-slate-500">{accountCopy.passwordLater}</p>
 
             <button
               type="submit"

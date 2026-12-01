@@ -13,11 +13,15 @@ const accountCopy = {
     },
     confirmEmail: {
       title: "Bekræft e-mailadresse",
-      intro: "Bekræftelsen gennemføres, når du vælger knappen.",
+      intro: "Vælg en adgangskode for at bekræfte din e-mail og aktivere kontoen.",
       submit: "Bekræft min e-mail",
       invalid: "Linket mangler eller er ugyldigt.",
       requestNew: "Bed om et nyt link",
+      password: "Adgangskode",
+      hint: "Brug mindst 10 tegn.",
+      weakPassword: "Adgangskoden skal være mindst 10 tegn lang.",
     },
+    register: { passwordLater: "Vi sender et link til din e-mail. Du vælger adgangskode, når du bekræfter adressen.", missingEmail: "Udfyld din e-mail." },
     forgotPassword: {
       title: "Nulstil adgangskode",
       intro: "Indtast din e-mail. Hvis kontoen findes, sender vi et link.",
@@ -49,11 +53,15 @@ const accountCopy = {
     },
     confirmEmail: {
       title: "Confirm email address",
-      intro: "Your email is verified when you select the button.",
+      intro: "Choose a password to verify your email and activate your account.",
       submit: "Confirm my email",
       invalid: "The link is missing or invalid.",
       requestNew: "Request a new link",
+      password: "Password",
+      hint: "Use at least 10 characters.",
+      weakPassword: "The password must be at least 10 characters long.",
     },
+    register: { passwordLater: "We will email you a link. You choose your password when you confirm the address.", missingEmail: "Enter your email." },
     forgotPassword: {
       title: "Reset password",
       intro: "Enter your email. If the account exists, we will send a link.",
@@ -85,11 +93,15 @@ const accountCopy = {
     },
     confirmEmail: {
       title: "Підтвердьте адресу електронної пошти",
-      intro: "Адресу буде підтверджено після натискання кнопки.",
+      intro: "Виберіть пароль, щоб підтвердити пошту та активувати обліковий запис.",
       submit: "Підтвердити пошту",
       invalid: "Посилання відсутнє або недійсне.",
       requestNew: "Запросити нове посилання",
+      password: "Пароль",
+      hint: "Використайте щонайменше 10 символів.",
+      weakPassword: "Пароль має містити щонайменше 10 символів.",
     },
+    register: { passwordLater: "Ми надішлемо посилання на вашу пошту. Пароль ви виберете під час підтвердження адреси.", missingEmail: "Введіть свою електронну пошту." },
     forgotPassword: {
       title: "Скинути пароль",
       intro: "Введіть свою електронну пошту. Якщо обліковий запис існує, ми надішлемо посилання.",
@@ -121,11 +133,15 @@ const accountCopy = {
     },
     confirmEmail: {
       title: "أكّد عنوان البريد الإلكتروني",
-      intro: "سيتم تأكيد بريدك الإلكتروني عند اختيار الزر.",
+      intro: "اختر كلمة مرور لتأكيد بريدك الإلكتروني وتفعيل حسابك.",
       submit: "تأكيد بريدي الإلكتروني",
       invalid: "الرابط مفقود أو غير صالح.",
       requestNew: "طلب رابط جديد",
+      password: "كلمة المرور",
+      hint: "استخدم 10 أحرف على الأقل.",
+      weakPassword: "يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.",
     },
+    register: { passwordLater: "سنرسل رابطًا إلى بريدك الإلكتروني. ستختار كلمة المرور عند تأكيد العنوان.", missingEmail: "أدخل بريدك الإلكتروني." },
     forgotPassword: {
       title: "إعادة تعيين كلمة المرور",
       intro: "أدخل بريدك الإلكتروني. إذا كان الحساب موجودًا، فسنرسل رابطًا.",
@@ -157,11 +173,15 @@ const accountCopy = {
     },
     confirmEmail: {
       title: "نشانی ایمیل را تأیید کنید",
-      intro: "با انتخاب دکمه، نشانی ایمیل شما تأیید می‌شود.",
+      intro: "برای تأیید ایمیل و فعال کردن حساب، گذرواژه‌ای انتخاب کنید.",
       submit: "تأیید ایمیل من",
       invalid: "پیوند وجود ندارد یا نامعتبر است.",
       requestNew: "درخواست پیوند تازه",
+      password: "گذرواژه",
+      hint: "دست‌کم ۱۰ نویسه وارد کنید.",
+      weakPassword: "گذرواژه باید دست‌کم ۱۰ نویسه باشد.",
     },
+    register: { passwordLater: "پیوندی به ایمیل شما می‌فرستیم. هنگام تأیید نشانی، گذرواژه را انتخاب می‌کنید.", missingEmail: "ایمیل خود را وارد کنید." },
     forgotPassword: {
       title: "بازنشانی گذرواژه",
       intro: "ایمیل خود را وارد کنید. اگر حساب وجود داشته باشد، پیوندی می‌فرستیم.",
@@ -193,11 +213,15 @@ const accountCopy = {
     },
     confirmEmail: {
       title: "ای میل پتے کی تصدیق کریں",
-      intro: "بٹن منتخب کرنے پر آپ کی ای میل کی تصدیق ہو جائے گی۔",
+      intro: "اپنی ای میل کی تصدیق اور اکاؤنٹ فعال کرنے کے لیے پاس ورڈ منتخب کریں۔",
       submit: "میری ای میل کی تصدیق کریں",
       invalid: "لنک موجود نہیں یا غلط ہے۔",
       requestNew: "نیا لنک طلب کریں",
+      password: "پاس ورڈ",
+      hint: "کم از کم 10 حروف استعمال کریں۔",
+      weakPassword: "پاس ورڈ کم از کم 10 حروف کا ہونا چاہیے۔",
     },
+    register: { passwordLater: "ہم آپ کی ای میل پر لنک بھیجیں گے۔ پتے کی تصدیق کرتے وقت آپ پاس ورڈ منتخب کریں گے۔", missingEmail: "اپنی ای میل درج کریں۔" },
     forgotPassword: {
       title: "پاس ورڈ دوبارہ ترتیب دیں",
       intro: "اپنی ای میل درج کریں۔ اگر اکاؤنٹ موجود ہے تو ہم لنک بھیجیں گے۔",
@@ -229,11 +253,15 @@ const accountCopy = {
     },
     confirmEmail: {
       title: "Potwierdź adres e-mail",
-      intro: "Adres e-mail zostanie potwierdzony po wybraniu przycisku.",
+      intro: "Wybierz hasło, aby potwierdzić adres e-mail i aktywować konto.",
       submit: "Potwierdź mój e-mail",
       invalid: "Brakuje linku lub jest on nieprawidłowy.",
       requestNew: "Poproś o nowy link",
+      password: "Hasło",
+      hint: "Użyj co najmniej 10 znaków.",
+      weakPassword: "Hasło musi mieć co najmniej 10 znaków.",
     },
+    register: { passwordLater: "Wyślemy link na Twój adres e-mail. Hasło wybierzesz podczas potwierdzania adresu.", missingEmail: "Wpisz swój adres e-mail." },
     forgotPassword: {
       title: "Zresetuj hasło",
       intro: "Wpisz swój adres e-mail. Jeśli konto istnieje, wyślemy link.",
@@ -265,11 +293,15 @@ const accountCopy = {
     },
     confirmEmail: {
       title: "E-Mail-Adresse bestätigen",
-      intro: "Ihre E-Mail-Adresse wird bestätigt, wenn Sie die Schaltfläche auswählen.",
+      intro: "Wählen Sie ein Passwort, um Ihre E-Mail-Adresse zu bestätigen und das Konto zu aktivieren.",
       submit: "E-Mail bestätigen",
       invalid: "Der Link fehlt oder ist ungültig.",
       requestNew: "Neuen Link anfordern",
+      password: "Passwort",
+      hint: "Verwenden Sie mindestens 10 Zeichen.",
+      weakPassword: "Das Passwort muss mindestens 10 Zeichen lang sein.",
     },
+    register: { passwordLater: "Wir senden Ihnen einen Link per E-Mail. Ihr Passwort wählen Sie, wenn Sie die Adresse bestätigen.", missingEmail: "Geben Sie Ihre E-Mail-Adresse ein." },
     forgotPassword: {
       title: "Passwort zurücksetzen",
       intro: "Geben Sie Ihre E-Mail-Adresse ein. Falls das Konto existiert, senden wir einen Link.",
@@ -291,7 +323,8 @@ const accountCopy = {
   },
 } satisfies Record<AppLocale, {
   verifyEmail: { title: string; intro: string; sent: string; invalid: string; email: string; submit: string; back: string };
-  confirmEmail: { title: string; intro: string; submit: string; invalid: string; requestNew: string };
+  confirmEmail: { title: string; intro: string; submit: string; invalid: string; requestNew: string; password: string; hint: string; weakPassword: string };
+  register: { passwordLater: string; missingEmail: string };
   forgotPassword: { title: string; intro: string; sent: string; email: string; submit: string; back: string };
   resetPassword: { title: string; invalid: string; missing: string; password: string; hint: string; submit: string; requestNew: string };
   login: { forgotPassword: string; accountReady: string };
