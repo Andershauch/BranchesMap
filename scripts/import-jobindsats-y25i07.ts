@@ -15,7 +15,9 @@ import {
   normalizeJobindsatsText,
 } from "../lib/server/jobindsats-imports";
 import {
-  mapJobindsatsTitleToIndustryCode,
+  OCCUPATIONAL_AREA_INDUSTRY,
+  PRODUCT_INDUSTRY_CODES,
+  isOccupationalAreaTitle,
   type ProductIndustryCode,
 } from "../lib/server/jobindsats-category-mapping";
 import { enJobindsatsTitleTranslations } from "../lib/i18n/generated/jobindsats-title-translations";
@@ -213,10 +215,22 @@ async function getMunicipalityScope(prisma: PrismaClient) {
 }
 
 async function getIndustryMap(prisma: PrismaClient) {
+  // These branches were added after the first seed, so make sure they exist.
+  for (const industry of [
+    { code: "office", slug: "administration-salg", nameDa: "Administration, salg og akademisk", icon: "💼", accentColor: "#0891b2" },
+    { code: "industry", slug: "industri", nameDa: "Industri", icon: "🏭", accentColor: "#475569" },
+  ]) {
+    await prisma.industry.upsert({
+      where: { code: industry.code },
+      update: { nameDa: industry.nameDa },
+      create: industry,
+    });
+  }
+
   const industries = await prisma.industry.findMany({
     where: {
       code: {
-        in: ["health", "tech", "build", "logistics", "education", "tourism", "food"],
+        in: [...PRODUCT_INDUSTRY_CODES],
       },
     },
     select: {
@@ -339,24 +353,37 @@ function buildMunicipalityPayload(
     }));
 
   const categoryTotals = new Map<ProductIndustryCode, number>();
+  let areaPositions = 0;
+  let mappedAreaPositions = 0;
 
+  // Branch counts come from the 23 official occupational areas (level 1 of the ESCOSTAR
+  // hierarchy). They cover about 99 % of all positions. Summing all hierarchy levels counted
+  // every position about 2.5 times, and the single-occupation level hides small figures.
   for (const row of parseDataRows(titleResponse)) {
     if (row.area !== municipality.name || row.period !== period || !row.titleLabel) {
       continue;
     }
 
-    if (row.titleLabel === "Stillingsbetegnelse i alt" || row.totalOpenPositions <= 0) {
+    if (!isOccupationalAreaTitle(row.titleLabel) || row.totalOpenPositions <= 0) {
       continue;
     }
 
-    const industryCode = mapJobindsatsTitleToIndustryCode(row.titleLabel);
+    areaPositions += row.totalOpenPositions;
+
+    const industryCode = OCCUPATIONAL_AREA_INDUSTRY[row.titleLabel];
 
     if (!industryCode) {
       continue;
     }
 
+    mappedAreaPositions += row.totalOpenPositions;
     categoryTotals.set(industryCode, (categoryTotals.get(industryCode) ?? 0) + row.totalOpenPositions);
   }
+
+  console.log(
+    `${municipality.name}: occupational areas sum to ${areaPositions} of ${totalRow.totalOpenPositions} total; ` +
+      `${mappedAreaPositions} shown as a branch.`,
+  );
 
   const categoryCounts = [...categoryTotals.entries()]
     .map(([industryCode, openPositions]) => ({

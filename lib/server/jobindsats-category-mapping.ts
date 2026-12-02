@@ -8,6 +8,8 @@ export const PRODUCT_INDUSTRY_CODES = [
   "education",
   "tourism",
   "food",
+  "office",
+  "industry",
 ] as const;
 
 export type ProductIndustryCode = (typeof PRODUCT_INDUSTRY_CODES)[number];
@@ -140,12 +142,6 @@ const CATEGORY_RULES: CategoryRule[] = [
       "museum",
       "fotograf",
       "kamera",
-      "akademisk",
-      "ph d",
-      "professor",
-      "lektor",
-      "forskning",
-      "naturvidenskab",
       "teknik",
     ],
   },
@@ -172,16 +168,6 @@ const CATEGORY_RULES: CategoryRule[] = [
       "diamantskaerer",
       "anlaegs",
       "ejendomsservice",
-      "smed",
-      "metal",
-      "jern",
-      "mekaniker",
-      "auto",
-      "karrosseri",
-      "cnc",
-      "industri",
-      "maskinarbejder",
-      "montor",
       "teknisk designer",
       "toemrer",
       "anlaegsarbejde",
@@ -213,6 +199,21 @@ const CATEGORY_RULES: CategoryRule[] = [
     ],
   },
   {
+    industryCode: "industry",
+    keywords: [
+      "smed",
+      "metal",
+      "jern",
+      "mekaniker",
+      "auto",
+      "karrosseri",
+      "cnc",
+      "industri",
+      "maskinarbejder",
+      "montor",
+    ],
+  },
+  {
     industryCode: "logistics",
     keywords: [
       "logistik",
@@ -234,6 +235,18 @@ const CATEGORY_RULES: CategoryRule[] = [
       "skibs",
       "taxi",
       "pakkeri",
+      "driftsplanlaegger",
+      "vagt",
+      "sikkerhed",
+      "overvaagning",
+      "bud",
+      "omdeler",
+      "visual merchandiser",
+    ],
+  },
+  {
+    industryCode: "office",
+    keywords: [
       "indkoeb",
       "salg",
       "kunde",
@@ -266,19 +279,18 @@ const CATEGORY_RULES: CategoryRule[] = [
       "afdelingsleder",
       "teamleder",
       "projektmedarbejder",
-      "driftsplanlaegger",
       "organisation",
       "raadgivning",
       "okonomiassistent",
       "administrativ assistent",
       "administrativt arbejde",
-      "vagt",
-      "sikkerhed",
-      "overvaagning",
-      "bud",
-      "omdeler",
-      "visual merchandiser",
       "oekonomi",
+      "akademisk",
+      "ph d",
+      "professor",
+      "lektor",
+      "forskning",
+      "naturvidenskab",
     ],
   },
   {
@@ -328,6 +340,8 @@ const CATEGORY_RULES: CategoryRule[] = [
       "lektor",
       "professor",
       "uddannelse",
+      "elev",
+      "elever",
     ],
   },
   {
@@ -386,6 +400,40 @@ const CATEGORY_RULES: CategoryRule[] = [
     ],
   },
 ];
+
+/**
+ * The 23 "Erhvervsområder" (level 1 of the ESCOSTAR hierarchy in Jobindsats Y25i07). Together they
+ * cover about 99 % of all open positions, so branch counts are built from them instead of from
+ * keyword matching on single occupations. A value of null means "counted in the total, but not
+ * shown as a branch".
+ */
+export const OCCUPATIONAL_AREA_INDUSTRY: Record<string, ProductIndustryCode | null> = {
+  "Sundhed, omsorg og personlig pleje": "health",
+  "Bygge og anlæg": "build",
+  "Jern, metal og auto": "industry",
+  "Træ, møbel, glas og keramik": "industry",
+  "Industriel produktion": "industry",
+  "Transport, post, lager- og maskinførerarbejde": "logistics",
+  "Pædagogisk, socialt og kirkeligt arbejde": "education",
+  "Undervisning og vejledning": "education",
+  "Hotel, restauration, køkken, kantine": "tourism",
+  "Medie, kultur, turisme, idræt og underholdning": "tourism",
+  "Nærings- og nydelsesmiddel": "food",
+  "Landbrug, skovbrug, gartneri, fiskeri og dyrepleje": "food",
+  "It og teleteknik": "tech",
+  "Salg, indkøb og markedsføring": "office",
+  "Kontor, administration, regnskab og finans": "office",
+  "Ledelse": "office",
+  "Akademisk arbejde": "office",
+  "Elever": "education",
+  "Rengøring, ejendomsservice og renovation": null,
+  "Vagt, sikkerhed og overvågning": null,
+  "Design, formgivning og grafisk arbejde": null,
+};
+
+export function isOccupationalAreaTitle(titleLabel: string) {
+  return Object.prototype.hasOwnProperty.call(OCCUPATIONAL_AREA_INDUSTRY, titleLabel);
+}
 
 const GENERIC_TITLE_PATTERNS = [
   " arbejde",

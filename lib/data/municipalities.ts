@@ -10,12 +10,6 @@ import {
 } from "@/lib/config/home-map-display";
 import { mockMunicipalities, type MunicipalityRecord as MockMunicipalityRecord } from "@/lib/mock/poc-data";
 import {
-  createJobsRequest,
-  getMunicipalityLiveJobEstimate,
-  isLiveJobEstimatesEnabled,
-  type MunicipalityJobEstimateResponse,
-} from "@/lib/server/statbank-jobs";
-import {
   JOBINDSATS_OPEN_POSITIONS_TABLE,
   JOBINDSATS_SOURCE,
   type MunicipalityImportedTopIndustriesSource,
@@ -169,12 +163,6 @@ type DatabaseMunicipalityDetailRow = {
   jobSourceSnapshots: DatabaseImportedJobSnapshotRow[];
 };
 
-type LiveEstimateCacheEntry = {
-  value: MunicipalityJobEstimateResponse | null;
-  expiresAt: number;
-  pending?: Promise<MunicipalityJobEstimateResponse | null>;
-};
-
 export type MunicipalityDataSources = {
   totalJobs: MunicipalityTotalJobsSource;
   topIndustries: MunicipalityTopIndustriesSource | MunicipalityImportedTopIndustriesSource;
@@ -186,18 +174,6 @@ const defaultIndustryColor = "#64748b";
 const mockMunicipalityMap = new Map(mockMunicipalities.map((municipality) => [municipality.slug, municipality]));
 const municipalityPublicDataTag = "municipality-public-data";
 const municipalityAdminDataTag = "municipality-admin-data";
-const liveEstimateTtlMs = 15 * 60 * 1000;
-const liveEstimateErrorTtlMs = 2 * 60 * 1000;
-const globalForMunicipalityData = globalThis as typeof globalThis & {
-  branchesMapLiveEstimateCache?: Map<string, LiveEstimateCacheEntry>;
-};
-const liveEstimateCache =
-  globalForMunicipalityData.branchesMapLiveEstimateCache ?? new Map<string, LiveEstimateCacheEntry>();
-
-if (!globalForMunicipalityData.branchesMapLiveEstimateCache) {
-  globalForMunicipalityData.branchesMapLiveEstimateCache = liveEstimateCache;
-}
-
 function normalizeLabelMode(value: string): MunicipalityHomeMapLabelMode {
   return value === "name-only" || value === "name-icons" ? value : "auto";
 }
@@ -228,15 +204,6 @@ function createHomeMapConfig(slug: string, dbRow?: DatabaseHomeMapRow): Municipa
     priority: dbRow.homeMapPriority,
     labelMode: normalizeLabelMode(dbRow.homeMapLabelMode),
     regionTag: normalizeRegionTag(dbRow.homeMapRegionTag),
-  };
-}
-
-function createLocalizedText(value: string | null | undefined, fallback: string): LocalizedText {
-  const text = value?.trim() || fallback;
-
-  return {
-    da: text,
-    en: text,
   };
 }
 
@@ -384,10 +351,6 @@ function buildFallbackTeaser(name: string, topIndustries: MunicipalityIndustrySu
   return `${name} er lige nu staerkest repraesenteret inden for ${topIndustries[0].name.toLowerCase()}, ${topIndustries[1].name.toLowerCase()} og ${topIndustries[2].name.toLowerCase()}.`;
 }
 
-function countMockJobs(municipality: MockMunicipalityRecord) {
-  return municipality.jobsByIndustry.reduce((sum, entry) => sum + entry.jobs.length, 0);
-}
-
 function createDefaultSources(): MunicipalityDataSources {
   return {
     totalJobs: "mock_or_db",
@@ -409,334 +372,84 @@ function resolveImportedTopIndustries(importedSnapshots: DatabaseImportedJobSnap
   };
 }
 
-function resolveIndustryOverview(
-  current: MunicipalityIndustrySummary[],
-  importedSnapshots: DatabaseImportedJobSnapshotRow[],
-  liveEstimate?: MunicipalityJobEstimateResponse | null,
-) {
+// Only imported Jobindsats figures are shown. Without an import the lists are empty and the
+// source stays "mock_or_db", which now means "no official data" — never invented numbers.
+function resolveIndustryOverview(importedSnapshots: DatabaseImportedJobSnapshotRow[]): MunicipalityIndustrySummary[] {
   const presentationModel = createImportedIndustryPresentationModel(importedSnapshots);
 
-  if (presentationModel && presentationModel.length > 0) {
-    return presentationModel.map((entry) => entry.industry);
-  }
-
-  if (liveEstimate && liveEstimate.municipalityEstimate.industryBreakdown.length > 0) {
-    return liveEstimate.municipalityEstimate.industryBreakdown.map((entry) =>
-      createIndustrySummaryFromLiveEstimate({
-        ...entry.industry,
-        jobCount: entry.estimatedJobCount,
-        officialShare: entry.officialShare,
-      }),
-    );
-  }
-
-  return current;
+  return presentationModel ? presentationModel.map((entry) => entry.industry) : [];
 }
 
-function resolveTopIndustries(
-  current: MunicipalityIndustrySummary[],
-  importedSnapshots: DatabaseImportedJobSnapshotRow[],
-  liveEstimate?: MunicipalityJobEstimateResponse | null,
-) {
-  const imported = resolveImportedTopIndustries(importedSnapshots);
-
-  if (imported) {
-    return imported;
-  }
-
-  if (!liveEstimate) {
-    return {
-      topIndustries: current,
+function resolveTopIndustries(importedSnapshots: DatabaseImportedJobSnapshotRow[]) {
+  return (
+    resolveImportedTopIndustries(importedSnapshots) ?? {
+      topIndustries: [] as MunicipalityIndustrySummary[],
       source: "mock_or_db" as const,
-    };
-  }
-
-  const liveTopIndustries = liveEstimate.municipalityEstimate.topIndustries.map(createIndustrySummaryFromLiveEstimate);
-
-  return {
-    topIndustries: liveTopIndustries.length > 0 ? liveTopIndustries : current,
-    source: "mock_or_db_plus_live_estimate" as const,
-  };
+    }
+  );
 }
 
 function getLatestImportedJobSnapshot(snapshots: DatabaseImportedJobSnapshotRow[]) {
   return snapshots[0] ?? null;
 }
 
-function resolveTotalJobs(
-  currentTotal: number,
-  importedSnapshot?: DatabaseImportedJobSnapshotRow | null,
-  liveEstimate?: MunicipalityJobEstimateResponse | null,
-) {
-  if (importedSnapshot) {
-    const currentOpenPositions =
-      importedSnapshot.dailyAverageOpenPositions > 0
-        ? importedSnapshot.dailyAverageOpenPositions
-        : importedSnapshot.totalOpenPositions;
-
+function resolveTotalJobs(importedSnapshot?: DatabaseImportedJobSnapshotRow | null) {
+  if (!importedSnapshot) {
     return {
-      totalJobs: currentOpenPositions,
-      source: "jobindsats_y25i07_import" as const,
-    };
-  }
-
-  if (!liveEstimate) {
-    return {
-      totalJobs: currentTotal,
+      totalJobs: 0,
       source: "mock_or_db" as const,
     };
   }
 
   return {
-    totalJobs: liveEstimate.municipalityEstimate.totalEstimatedJobCount || currentTotal,
-    source: "mock_or_db_plus_live_estimate" as const,
+    totalJobs:
+      importedSnapshot.dailyAverageOpenPositions > 0
+        ? importedSnapshot.dailyAverageOpenPositions
+        : importedSnapshot.totalOpenPositions,
+    source: "jobindsats_y25i07_import" as const,
   };
 }
 
-function createSummaryFromMock(municipality: MockMunicipalityRecord, dbRow?: DatabaseHomeMapRow): MunicipalitySummary {
+/** A municipality without an import: real name and code, but no figures. */
+function createEmptySummary(municipality: MockMunicipalityRecord, dbRow?: DatabaseHomeMapRow): MunicipalitySummary {
   return {
     code: municipality.code,
     slug: municipality.slug,
     name: municipality.name,
-    teaser: municipality.teaser,
-    topIndustries: municipality.topIndustries,
-    totalJobs: countMockJobs(municipality),
+    teaser: municipality.name,
+    topIndustries: [],
+    totalJobs: 0,
     dataPeriod: null,
     homeMap: createHomeMapConfig(municipality.slug, dbRow),
     sources: createDefaultSources(),
   };
 }
 
-function createDetailFromMock(municipality: MockMunicipalityRecord): MunicipalityRecord {
-  const industryOverview =
-    municipality.jobsByIndustry.length > 0
-      ? createIndustryOverviewFromJobGroups(municipality.jobsByIndustry)
-      : municipality.topIndustries;
-
+function createEmptyDetail(municipality: MockMunicipalityRecord): MunicipalityRecord {
   return {
     code: municipality.code,
     slug: municipality.slug,
     name: municipality.name,
-    teaser: municipality.teaser,
-    totalJobs: countMockJobs(municipality),
-    topIndustries: municipality.topIndustries,
-    industryOverview,
+    teaser: municipality.name,
+    totalJobs: 0,
+    topIndustries: [],
+    industryOverview: [],
     dataPeriod: null,
-    jobsByIndustry: municipality.jobsByIndustry,
+    jobsByIndustry: [],
     sources: createDefaultSources(),
   };
 }
 
-function createJobsByIndustryFromDatabase(
-  jobs: DatabaseJobRow[],
-  municipalityName: string,
-  statsByIndustrySlug: Map<string, MunicipalityIndustrySummary>,
-): MunicipalityRecord["jobsByIndustry"] {
-  const grouped = new Map<string, { industry: MunicipalityIndustrySummary; jobs: MunicipalityJobSummary[] }>();
-
-  for (const stat of statsByIndustrySlug.values()) {
-    grouped.set(stat.slug, {
-      industry: stat,
-      jobs: [],
-    });
-  }
-
-  for (const job of jobs) {
-    const fallbackLocation = `${municipalityName} Kommune`;
-    const existing = grouped.get(job.industry.slug) ?? {
-      industry: createIndustrySummaryFromDatabase(job.industry, 0),
-      jobs: [],
-    };
-
-    existing.jobs.push({
-      id: job.id,
-      title: createLocalizedText(job.title, job.title),
-      employerName: createLocalizedText(job.employerName, job.employerName),
-      locationLabel: createLocalizedText(job.locationLabel, fallbackLocation),
-      summary: createLocalizedText(job.summary, ""),
-      applyUrl: job.applyUrl ?? "",
-    });
-
-    grouped.set(job.industry.slug, existing);
-  }
-
-  const orderedSlugs = [
-    ...statsByIndustrySlug.keys(),
-    ...[...grouped.entries()]
-      .filter(([slug]) => !statsByIndustrySlug.has(slug))
-      .sort((left, right) => left[1].industry.name.localeCompare(right[1].industry.name, "da"))
-      .map(([slug]) => slug),
-  ];
-
-  return orderedSlugs
-    .map((slug) => grouped.get(slug))
-    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
-    .map((entry) => ({
-      industry: {
-        ...entry.industry,
-        jobCount: entry.industry.jobCount || entry.jobs.length,
-      },
-      jobs: entry.jobs,
-    }))
-    .filter((entry) => entry.jobs.length > 0);
-}
-
-function createTopIndustriesFromJobGroups(jobsByIndustry: MunicipalityRecord["jobsByIndustry"]): MunicipalityIndustrySummary[] {
-  return [...jobsByIndustry]
-    .sort((left, right) => {
-      if (left.jobs.length !== right.jobs.length) {
-        return right.jobs.length - left.jobs.length;
-      }
-
-      return left.industry.name.localeCompare(right.industry.name, "da");
-    })
-    .slice(0, 3)
-    .map((entry) => ({
-      ...entry.industry,
-      jobCount: entry.industry.jobCount || entry.jobs.length,
-    }));
-}
-
-function createIndustryOverviewFromJobGroups(
-  jobsByIndustry: MunicipalityRecord["jobsByIndustry"],
-): MunicipalityIndustrySummary[] {
-  return [...jobsByIndustry]
-    .sort((left, right) => {
-      const leftCount = left.industry.jobCount || left.jobs.length;
-      const rightCount = right.industry.jobCount || right.jobs.length;
-
-      if (leftCount !== rightCount) {
-        return rightCount - leftCount;
-      }
-
-      return left.industry.name.localeCompare(right.industry.name, "da");
-    })
-    .map((entry) => ({
-      ...entry.industry,
-      jobCount: entry.industry.jobCount || entry.jobs.length,
-    }));
-}
-
-function createIndustrySummaryFromLiveEstimate(
-  industry: MunicipalityJobEstimateResponse["municipalityEstimate"]["topIndustries"][number],
-): MunicipalityIndustrySummary {
-  return {
-    code: industry.code,
-    slug: industry.slug,
-    name: industry.name,
-    icon: industry.icon,
-    accentColor: industry.accentColor,
-    jobCount: industry.jobCount,
-  };
-}
-
-function mergeLiveJobsByIndustry(
-  current: MunicipalityRecord["jobsByIndustry"],
-  liveEstimate?: MunicipalityJobEstimateResponse | null,
-) {
-  if (!liveEstimate) {
-    return current;
-  }
-
-  const liveRankByCode = new Map(
-    liveEstimate.municipalityEstimate.industryBreakdown.map((entry, index) => [entry.industry.code, index]),
-  );
-  const liveCountByCode = new Map(
-    liveEstimate.municipalityEstimate.industryBreakdown.map((entry) => [entry.industry.code, entry]),
-  );
-
-  return [...current]
-    .map((entry) => {
-      const liveEntry = liveCountByCode.get(entry.industry.code);
-
-      if (!liveEntry) {
-        return entry;
-      }
-
-      return {
-        ...entry,
-        industry: {
-          ...entry.industry,
-          slug: liveEntry.industry.slug,
-          name: liveEntry.industry.name,
-          icon: liveEntry.industry.icon,
-          accentColor: liveEntry.industry.accentColor,
-          jobCount: liveEntry.estimatedJobCount,
-        },
-      };
-    })
-    .sort((left, right) => {
-      const leftRank = liveRankByCode.get(left.industry.code);
-      const rightRank = liveRankByCode.get(right.industry.code);
-
-      if (leftRank !== undefined || rightRank !== undefined) {
-        if (leftRank === undefined) {
-          return 1;
-        }
-
-        if (rightRank === undefined) {
-          return -1;
-        }
-
-        return leftRank - rightRank;
-      }
-
-      return left.industry.name.localeCompare(right.industry.name, "da");
-    });
-}
-
-function mergeImportedCategoryCounts(
-  current: MunicipalityRecord["jobsByIndustry"],
-  importedSnapshot?: DatabaseImportedJobSnapshotRow | null,
-) {
-  if (!importedSnapshot || importedSnapshot.categories.length === 0) {
-    return current;
-  }
-
-  const importedCounts = new Map(
-    importedSnapshot.categories.map((entry) => [entry.industry.code, entry.openPositions] as const),
-  );
-
-  return current.map((entry) => {
-    const importedCount = importedCounts.get(entry.industry.code);
-
-    if (importedCount === undefined) {
-      return entry;
-    }
-
-    return {
-      ...entry,
-      industry: {
-        ...entry.industry,
-        jobCount: importedCount,
-      },
-    };
-  });
-}
-
-function createSummaryFromDatabase(
-  row: DatabaseMunicipalitySummaryRow,
-  fallback?: MockMunicipalityRecord,
-  liveEstimate?: MunicipalityJobEstimateResponse | null,
-): MunicipalitySummary {
+function createSummaryFromDatabase(row: DatabaseMunicipalitySummaryRow): MunicipalitySummary {
   const importedSnapshot = getLatestImportedJobSnapshot(row.jobSourceSnapshots);
-  const baseTopIndustries =
-    row.industryStats.length > 0
-      ? row.industryStats.map((stat) => createIndustrySummaryFromDatabase(stat.industry, stat.jobCount))
-      : fallback?.topIndustries ?? [];
-  const resolvedTopIndustries = resolveTopIndustries(baseTopIndustries, row.jobSourceSnapshots, liveEstimate);
-  const resolvedTotalJobs = resolveTotalJobs(
-    row._count.jobs || (fallback ? countMockJobs(fallback) : 0),
-    importedSnapshot,
-    liveEstimate,
-  );
+  const resolvedTopIndustries = resolveTopIndustries(row.jobSourceSnapshots);
+  const resolvedTotalJobs = resolveTotalJobs(importedSnapshot);
 
   return {
     code: row.code,
     slug: row.slug,
     name: row.name,
-    teaser:
-      row.teaser?.trim() || fallback?.teaser || buildFallbackTeaser(row.name, resolvedTopIndustries.topIndustries),
+    teaser: buildFallbackTeaser(row.name, resolvedTopIndustries.topIndustries),
     topIndustries: resolvedTopIndustries.topIndustries,
     totalJobs: resolvedTotalJobs.totalJobs,
     dataPeriod: resolvedTotalJobs.source === "jobindsats_y25i07_import" ? importedSnapshot?.period ?? null : null,
@@ -749,46 +462,21 @@ function createSummaryFromDatabase(
   };
 }
 
-function createDetailFromDatabase(
-  row: DatabaseMunicipalityDetailRow,
-  fallback?: MockMunicipalityRecord,
-  liveEstimate?: MunicipalityJobEstimateResponse | null,
-): MunicipalityRecord {
+function createDetailFromDatabase(row: DatabaseMunicipalityDetailRow): MunicipalityRecord {
   const importedSnapshot = getLatestImportedJobSnapshot(row.jobSourceSnapshots);
-  const statsByIndustrySlug = new Map<string, MunicipalityIndustrySummary>(
-    row.industryStats.map((stat) => [stat.industry.slug, createIndustrySummaryFromDatabase(stat.industry, stat.jobCount)]),
-  );
-  const baseJobsByIndustry = createJobsByIndustryFromDatabase(row.jobs, row.name, statsByIndustrySlug);
-  const jobsByIndustry = baseJobsByIndustry.length > 0 ? baseJobsByIndustry : fallback?.jobsByIndustry ?? [];
-  const baseTopIndustries =
-    statsByIndustrySlug.size > 0
-      ? [...statsByIndustrySlug.values()]
-      : jobsByIndustry.length > 0
-        ? createTopIndustriesFromJobGroups(jobsByIndustry)
-        : fallback?.topIndustries ?? [];
-  const industryOverview = resolveIndustryOverview(
-    jobsByIndustry.map((entry) => entry.industry),
-    row.jobSourceSnapshots,
-    liveEstimate,
-  );
-  const resolvedTopIndustries = resolveTopIndustries(baseTopIndustries, row.jobSourceSnapshots, liveEstimate);
-  const resolvedTotalJobs = resolveTotalJobs(
-    row.jobs.length || (fallback ? countMockJobs(fallback) : 0),
-    importedSnapshot,
-    liveEstimate,
-  );
+  const resolvedTopIndustries = resolveTopIndustries(row.jobSourceSnapshots);
+  const resolvedTotalJobs = resolveTotalJobs(importedSnapshot);
 
   return {
     code: row.code,
     slug: row.slug,
     name: row.name,
-    teaser:
-      row.teaser?.trim() || fallback?.teaser || buildFallbackTeaser(row.name, resolvedTopIndustries.topIndustries),
+    teaser: buildFallbackTeaser(row.name, resolvedTopIndustries.topIndustries),
     totalJobs: resolvedTotalJobs.totalJobs,
     topIndustries: resolvedTopIndustries.topIndustries,
-    industryOverview,
+    industryOverview: resolveIndustryOverview(row.jobSourceSnapshots),
     dataPeriod: resolvedTotalJobs.source === "jobindsats_y25i07_import" ? importedSnapshot?.period ?? null : null,
-    jobsByIndustry: mergeLiveJobsByIndustry(mergeImportedCategoryCounts(jobsByIndustry, importedSnapshot), liveEstimate),
+    jobsByIndustry: [],
     sources: {
       totalJobs: resolvedTotalJobs.source,
       topIndustries: resolvedTopIndustries.source,
@@ -797,71 +485,6 @@ function createDetailFromDatabase(
   };
 }
 
-async function getLiveEstimateSafely(municipalityCode: string) {
-  if (!isLiveJobEstimatesEnabled()) {
-    return null;
-  }
-
-  const now = Date.now();
-  const cached = liveEstimateCache.get(municipalityCode);
-
-  if (cached && cached.expiresAt > now && !cached.pending) {
-    return cached.value;
-  }
-
-  if (cached?.pending) {
-    return cached.pending;
-  }
-
-  const pending = (async () => {
-    try {
-      const estimate = await getMunicipalityLiveJobEstimate(
-        createJobsRequest({ municipalityCode, locale: "da" }),
-      );
-      liveEstimateCache.set(municipalityCode, {
-        value: estimate,
-        expiresAt: Date.now() + liveEstimateTtlMs,
-      });
-      return estimate;
-    } catch (error) {
-      if (
-        !(error instanceof Error && "digest" in error && (error as Error & { digest?: string }).digest === "DYNAMIC_SERVER_USAGE")
-      ) {
-        console.error(`Failed to read live StatBank estimate for municipality ${municipalityCode}.`, error);
-      }
-      liveEstimateCache.set(municipalityCode, {
-        value: null,
-        expiresAt: Date.now() + liveEstimateErrorTtlMs,
-      });
-      return null;
-    }
-  })();
-
-  liveEstimateCache.set(municipalityCode, {
-    value: cached?.value ?? null,
-    expiresAt: now + liveEstimateTtlMs,
-    pending,
-  });
-
-  return pending;
-}
-
-async function getLiveEstimateMap(
-  municipalities: Array<{ slug: string; code: string }>,
-): Promise<Map<string, MunicipalityJobEstimateResponse>> {
-  if (!isLiveJobEstimatesEnabled()) {
-    return new Map<string, MunicipalityJobEstimateResponse>();
-  }
-
-  const entries = await Promise.all(
-    municipalities.map(async (municipality) => {
-      const estimate = await getLiveEstimateSafely(municipality.code);
-      return estimate ? ([municipality.slug, estimate] as const) : null;
-    }),
-  );
-
-  return new Map(entries.filter((entry): entry is readonly [string, MunicipalityJobEstimateResponse] => Boolean(entry)));
-}
 const getCachedDatabaseMunicipalityMap = unstable_cache(
   async () => {
     try {
@@ -1089,54 +712,13 @@ function sortSummaries(items: MunicipalitySummary[]) {
 }
 export async function getMunicipalitySummaries(): Promise<MunicipalitySummary[]> {
   const databaseRows = await getDatabaseMunicipalitySummaryRows();
-
-  if (databaseRows.length === 0) {
-    const liveEstimateMap = await getLiveEstimateMap(
-      mockMunicipalities.map((municipality) => ({ slug: municipality.slug, code: municipality.code })),
-    );
-
-    return sortSummaries(
-      mockMunicipalities.map((municipality) => {
-        const liveEstimate = liveEstimateMap.get(municipality.slug);
-        const resolvedTopIndustries = resolveTopIndustries(municipality.topIndustries, [], liveEstimate);
-        const resolvedTotalJobs = resolveTotalJobs(countMockJobs(municipality), null, liveEstimate);
-        return {
-          ...createSummaryFromMock(municipality),
-          topIndustries: resolvedTopIndustries.topIndustries,
-          totalJobs: resolvedTotalJobs.totalJobs,
-          sources: {
-            totalJobs: resolvedTotalJobs.source,
-            topIndustries: resolvedTopIndustries.source,
-            jobCards: "mock_or_db_for_now_extend_with_star_later",
-          },
-        } satisfies MunicipalitySummary;
-      }),
-    );
-  }
-
   const databaseMap = new Map(databaseRows.map((row) => [row.slug, row]));
   const visibleMunicipalities = mockMunicipalities.filter((municipality) => databaseMap.get(municipality.slug)?.isActive !== false);
 
   return sortSummaries(
     visibleMunicipalities.map((municipality) => {
       const databaseRow = databaseMap.get(municipality.slug);
-      return databaseRow
-        ? createSummaryFromDatabase(databaseRow, municipality, null)
-        : (() => {
-            const resolvedTopIndustries = resolveTopIndustries(municipality.topIndustries, [], null);
-            const resolvedTotalJobs = resolveTotalJobs(countMockJobs(municipality), null, null);
-
-            return {
-              ...createSummaryFromMock(municipality),
-              topIndustries: resolvedTopIndustries.topIndustries,
-              totalJobs: resolvedTotalJobs.totalJobs,
-              sources: {
-                totalJobs: resolvedTotalJobs.source,
-                topIndustries: resolvedTopIndustries.source,
-                jobCards: "mock_or_db_for_now_extend_with_star_later",
-              },
-            } satisfies MunicipalitySummary;
-          })();
+      return databaseRow ? createSummaryFromDatabase(databaseRow) : createEmptySummary(municipality);
     }),
   );
 }
@@ -1174,31 +756,8 @@ export async function getMunicipalityBySlug(slug: string) {
   const databaseRow = await getDatabaseMunicipalityDetailRow(slug);
 
   if (databaseRow) {
-    if (!databaseRow.isActive) {
-      return null;
-    }
-
-    const liveEstimate = await getLiveEstimateSafely(databaseRow.code);
-    return createDetailFromDatabase(databaseRow, fallback ?? undefined, liveEstimate);
+    return databaseRow.isActive ? createDetailFromDatabase(databaseRow) : null;
   }
 
-  if (!fallback) {
-    return null;
-  }
-
-  const liveEstimate = await getLiveEstimateSafely(fallback.code);
-  const resolvedTopIndustries = resolveTopIndustries(fallback.topIndustries, [], liveEstimate);
-  const resolvedTotalJobs = resolveTotalJobs(countMockJobs(fallback), null, liveEstimate);
-  return {
-    ...createDetailFromMock(fallback),
-    totalJobs: resolvedTotalJobs.totalJobs,
-    topIndustries: resolvedTopIndustries.topIndustries,
-    industryOverview: resolveIndustryOverview(fallback.jobsByIndustry.map((entry) => entry.industry), [], liveEstimate),
-    jobsByIndustry: mergeLiveJobsByIndustry(fallback.jobsByIndustry, liveEstimate),
-    sources: {
-      totalJobs: resolvedTotalJobs.source,
-      topIndustries: resolvedTopIndustries.source,
-      jobCards: "mock_or_db_for_now_extend_with_star_later",
-    },
-  } satisfies MunicipalityRecord;
+  return fallback ? createEmptyDetail(fallback) : null;
 }

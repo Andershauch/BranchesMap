@@ -72,6 +72,8 @@ export type Dictionary = {
     education: string;
     tourism: string;
     food: string;
+    office: string;
+    industry: string;
   };
   menu: {
     menu: string;

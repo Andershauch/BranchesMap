@@ -59,7 +59,7 @@ export default async function MunicipalityPage({ params }: MunicipalityPageProps
   const industryOverview = municipality.industryOverview.map((industry) => ({
     ...industry,
     label: getIndustryLabel(dictionary, industry.code, industry.name),
-    jobnetUrl: buildJobnetIndustrySearchUrl(municipality.name, industry.name),
+    jobnetUrl: buildJobnetIndustrySearchUrl(municipality.name, industry),
   }));
   const additionalIndustryOverview = industryOverview.slice(3, 10);
   const followsLabel = dictionary.municipalityPage.viewFollowing;
@@ -132,7 +132,7 @@ export default async function MunicipalityPage({ params }: MunicipalityPageProps
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {municipality.topIndustries.map((industry) => {
               const industryLabel = getIndustryLabel(dictionary, industry.code, industry.name);
-              const jobnetUrl = buildJobnetIndustrySearchUrl(municipality.name, industry.name);
+              const jobnetUrl = buildJobnetIndustrySearchUrl(municipality.name, industry);
 
               return (
                 <article
@@ -166,7 +166,7 @@ export default async function MunicipalityPage({ params }: MunicipalityPageProps
                             {industry.representativeTitles.map((title) => (
                               <a
                                 key={`${industry.slug}-${title}`}
-                                href={buildJobnetIndustrySearchUrl(municipality.name, industry.name, title)}
+                                href={buildJobnetIndustrySearchUrl(municipality.name, industry, title)}
                                 target="_blank"
                                 rel="noreferrer"
                                 dir="auto"

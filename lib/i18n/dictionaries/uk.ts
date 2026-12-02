@@ -69,7 +69,7 @@ export const ukDictionary: Dictionary = {
     dataStatusImportedTotalOnly:
       "Загальна кількість робочих місць оновлюється з імпорту Jobindsats. Розподіл за галузями та картки вакансій все ще частково є даними beta.",
     dataStatusFallback:
-      "Розподіл за галузями та вакансії все ще є даними beta, але структура готова до наступних джерел даних.",
+      "Для цієї громади ще немає офіційних даних.",
   },
   labels: {
     estimatedRoles: "оціночна кількість ролей у цій галузі",
@@ -83,6 +83,8 @@ export const ukDictionary: Dictionary = {
     education: "Освіта",
     tourism: "Туризм",
     food: "Харчова промисловість",
+    office: "Адміністрація, продажі та наука",
+    industry: "Промисловість",
   },
   menu: {
     menu: "Меню",

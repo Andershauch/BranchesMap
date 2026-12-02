@@ -69,7 +69,7 @@ export const faDictionary: Dictionary = {
     dataStatusImportedTotalOnly:
       "تعداد کل مشاغل از واردات Jobindsats به‌روزرسانی می‌شود. توزیع صنایع و کارت‌های شغلی هنوز بخشی از داده‌های beta هستند.",
     dataStatusFallback:
-      "توزیع صنایع و مشاغل هنوز داده‌های beta هستند، اما ساختار برای منابع داده بعدی آماده است.",
+      "هنوز آمار رسمی برای این شهرداری وجود ندارد.",
   },
   labels: {
     estimatedRoles: "نقش‌های تخمینی در این صنعت",
@@ -83,6 +83,8 @@ export const faDictionary: Dictionary = {
     education: "آموزش",
     tourism: "گردشگری",
     food: "غذا",
+    office: "اداری، فروش و دانشگاهی",
+    industry: "صنعت",
   },
   menu: {
     menu: "منو",

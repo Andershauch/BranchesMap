@@ -69,7 +69,7 @@ export const urDictionary: Dictionary = {
     dataStatusImportedTotalOnly:
       "ملازمتوں کی کل تعداد Jobindsats امپورٹ سے اپ ڈیٹ کی جاتی ہے۔ صنعتوں کی تقسیم اور جاب کارڈز اب بھی جزوی طور پر beta ڈیٹا ہیں۔",
     dataStatusFallback:
-      "صنعتوں کی تقسیم اور ملازمتیں اب بھی beta ڈیٹا ہیں، لیکن ڈھانچہ اگلے ڈیٹا ذرائع کے لیے تیار ہے۔",
+      "اس بلدیہ کے لیے ابھی تک سرکاری اعداد و شمار دستیاب نہیں ہیں۔",
   },
   labels: {
     estimatedRoles: "اس صنعت میں تخمینہ شدہ کردار",
@@ -83,6 +83,8 @@ export const urDictionary: Dictionary = {
     education: "تعلیم",
     tourism: "سیاحت",
     food: "خوراک",
+    office: "انتظامیہ، فروخت اور تعلیمی کام",
+    industry: "صنعت",
   },
   menu: {
     menu: "مینو",
