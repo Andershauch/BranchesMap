@@ -63,6 +63,7 @@ export const daDictionary: Dictionary = {
       "I {municipality} er de 3 brancher, hvor der er flest jobs: {industries}. Åbn kommunen for at få flere detaljer.",
     topIndustriesHeading: "{municipality} har i øjeblikket flest job indenfor",
     additionalIndustriesHeading: "Der er desuden jobs i {municipality} i disse brancher i øjeblikket:",
+    dataPeriod: "Seneste tal fra Jobindsats gælder for {period}.",
     dataStatusImportedFull:
       "Samlet jobtal og branchefordeling opdateres nu fra den daglige Jobindsats-import. De konkrete jobkort længere nede er stadig eksempeldata, indtil et egentligt jobfeed er koblet på.",
     dataStatusImportedTotalOnly:

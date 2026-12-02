@@ -61,6 +61,8 @@ export type MunicipalityRecord = {
   teaser: string;
   totalJobs: number;
   topIndustries: MunicipalityIndustrySummary[];
+  /** Jobindsats period the figures are for, for example "2026M10". Null when they are not from Jobindsats. */
+  dataPeriod: string | null;
   industryOverview: MunicipalityIndustrySummary[];
   jobsByIndustry: Array<{
     industry: MunicipalityIndustrySummary;
@@ -76,6 +78,7 @@ export type MunicipalitySummary = {
   teaser: string;
   topIndustries: MunicipalityIndustrySummary[];
   totalJobs: number;
+  dataPeriod: string | null;
   homeMap: MunicipalityHomeMapConfig;
   sources: MunicipalityDataSources;
 };
@@ -498,6 +501,7 @@ function createSummaryFromMock(municipality: MockMunicipalityRecord, dbRow?: Dat
     teaser: municipality.teaser,
     topIndustries: municipality.topIndustries,
     totalJobs: countMockJobs(municipality),
+    dataPeriod: null,
     homeMap: createHomeMapConfig(municipality.slug, dbRow),
     sources: createDefaultSources(),
   };
@@ -517,6 +521,7 @@ function createDetailFromMock(municipality: MockMunicipalityRecord): Municipalit
     totalJobs: countMockJobs(municipality),
     topIndustries: municipality.topIndustries,
     industryOverview,
+    dataPeriod: null,
     jobsByIndustry: municipality.jobsByIndustry,
     sources: createDefaultSources(),
   };
@@ -734,6 +739,7 @@ function createSummaryFromDatabase(
       row.teaser?.trim() || fallback?.teaser || buildFallbackTeaser(row.name, resolvedTopIndustries.topIndustries),
     topIndustries: resolvedTopIndustries.topIndustries,
     totalJobs: resolvedTotalJobs.totalJobs,
+    dataPeriod: resolvedTotalJobs.source === "jobindsats_y25i07_import" ? importedSnapshot?.period ?? null : null,
     homeMap: createHomeMapConfig(row.slug, row),
     sources: {
       totalJobs: resolvedTotalJobs.source,
@@ -781,6 +787,7 @@ function createDetailFromDatabase(
     totalJobs: resolvedTotalJobs.totalJobs,
     topIndustries: resolvedTopIndustries.topIndustries,
     industryOverview,
+    dataPeriod: resolvedTotalJobs.source === "jobindsats_y25i07_import" ? importedSnapshot?.period ?? null : null,
     jobsByIndustry: mergeLiveJobsByIndustry(mergeImportedCategoryCounts(jobsByIndustry, importedSnapshot), liveEstimate),
     sources: {
       totalJobs: resolvedTotalJobs.source,

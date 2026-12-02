@@ -1,6 +1,6 @@
 # Jobindsats integration status
 
-Checked: 2026-10-01. This note describes the v3 integration and staging import checks.
+Checked: 2026-12-02. This note describes the v3 integration, how it was verified, and how its health is monitored.
 
 ## Current API
 
@@ -35,7 +35,21 @@ STAR closed API v2 on 2026-09-30. The v3 interface changes endpoint paths, param
 - At the time of the 2026-09-30 check, v2 still returned HTTP 200 for the Y25i07 table catalogue with its legacy raw-token header. STAR closed v2 on that date; the earlier response did not establish continuing availability.
 - `scripts/jobindsats-discovery.ps1` and the scheduled import must use v3 and Bearer auth together; do not change one without the other.
 - 2026-10-01: scheduled GitHub run `36850611108` (run 175) failed because its `main` checkout called the closed v2 endpoint with the old raw-token header. The 2026-10-02 run `36994513673` also failed on `main`. This is consistent with the retired API contract and is not evidence that the key needs rotation.
-- The v3 full import is verified on staging. Merging the staging release to `main` updates the scheduled job to v3; then observe a scheduled run and check failure notification and stale-data handling.
+
+## Production status (2026-12-02)
+
+The v3 integration has been live on `main` and in production since the staging release was merged.
+
+- The scheduled import succeeded on every day checked from 2026-11-27 to 2026-12-01. GitHub starts the job late: it was scheduled for 04:00 UTC but started between 12:00 and 22:00 UTC, and a gap of 31 hours between two runs has been seen.
+- The database holds snapshots for all 43 active municipalities for each month from 2026M07 to 2026M10. 2026M10 is the latest period Jobindsats publishes, so the daily runs re-import the same period until the next month is released.
+- The branch `fix/jobindsats-v3-import` is fully contained in `main` and can be deleted.
+- Individual job cards (387 rows) are still sample data. Jobindsats provides counts, not advertisements.
+
+## Showing period and monitoring
+
+- Each municipality page states which month the figures are for (for example "oktober 2026"), taken from the latest imported snapshot. The text is `municipalityPage.dataPeriod` and exists in all eight locales. It is not part of the follow-change snapshot, so it does not mark follows as changed on its own.
+- The admin overview shows the time of the last successful import and the period, with a warning when no import has completed for more than 72 hours or has never completed. The threshold allows for GitHub's start delays. The check uses the last *completed* run, so it also catches runs that never start, for example if the API key stops working.
+- GitHub emails the person who last changed the workflow when a scheduled run fails. That is the only failure notification; nobody else is notified automatically.
 
 ## Import operations
 
@@ -45,7 +59,7 @@ Do not replace the existing StatBank estimate path solely because Jobindsats has
 
 ## Follow-up
 
-1. Observe the scheduled import in its normal CI environment and verify failure notification and stale-data handling.
+1. Decide who should be told when the import fails, and set up a notification to that person or channel if the GitHub email is not enough.
 2. Refresh this note when STAR changes table metadata, especially the ESCO hierarchy or yearly title values.
 
 ## Official references

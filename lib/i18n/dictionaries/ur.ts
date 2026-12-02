@@ -63,6 +63,7 @@ export const urDictionary: Dictionary = {
       "میں {municipality}، وہ تین صنعتیں جن میں سب سے زیادہ ملازمتیں ہیں {industries} ہیں۔ مزید تفصیلات کے لیے بلدیہ کھولیں۔",
     topIndustriesHeading: "میں {municipality} اس وقت سب سے زیادہ ملازمتیں ان شعبوں میں ہیں",
     additionalIndustriesHeading: "میں {municipality} ان صنعتوں میں بھی اس وقت ملازمتیں موجود ہیں:",
+    dataPeriod: "Jobindsats کے تازہ ترین اعداد و شمار {period} کے ہیں۔",
     dataStatusImportedFull:
       "ملازمتوں کی کل تعداد اور صنعتوں کی تقسیم اب روزانہ Jobindsats امپورٹ سے آتی ہے۔ نیچے دیے گئے جاب کارڈز اب بھی beta ڈیٹا ہیں جب تک کہ اصل جاب فیڈ منسلک نہ ہو جائے۔",
     dataStatusImportedTotalOnly:

@@ -112,6 +112,7 @@ Confirm:
 
 - the admin and superadmin accounts in `/{locale}/admin/users` are still named, current people
 - the daily `Clean up expired data` workflow succeeds
+- the admin overview shows no warning about the Jobindsats import, and the last successful import is recent
 - no unexpected admin-access problem has been reported
 - operational secrets have not drifted from expected V1 configuration
 

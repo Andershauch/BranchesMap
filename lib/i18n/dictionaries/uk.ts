@@ -63,6 +63,7 @@ export const ukDictionary: Dictionary = {
       "У {municipality} трьома галузями з найбільшою кількістю робочих місць є {industries}. Відкрийте муніципалітет для детальної інформації.",
     topIndustriesHeading: "{municipality} наразі має найбільше робочих місць у",
     additionalIndustriesHeading: "Зараз у {municipality} також є вакансії в таких галузях:",
+    dataPeriod: "Останні дані Jobindsats стосуються періоду: {period}.",
     dataStatusImportedFull:
       "Загальна кількість робочих місць та розподіл за галузями тепер надходять із щоденного імпорту Jobindsats. Картки вакансій нижче все ще є даними beta, доки не буде підключено реальний фід вакансій.",
     dataStatusImportedTotalOnly:
