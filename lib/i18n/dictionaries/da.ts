@@ -69,7 +69,7 @@ export const daDictionary: Dictionary = {
     dataStatusImportedTotalOnly:
       "Samlet jobtal opdateres fra Jobindsats-importen. Branchefordeling og jobkort er stadig delvist eksempeldata.",
     dataStatusFallback:
-      "Branchefordeling og jobs er stadig eksempeldata, men strukturen er klar til at blive koblet til de næste datakilder.",
+      "Der er endnu ikke officielle tal for denne kommune.",
   },
   labels: {
     estimatedRoles: "estimerede stillinger i denne branche",
@@ -83,6 +83,8 @@ export const daDictionary: Dictionary = {
     education: "Uddannelse",
     tourism: "Turisme",
     food: "Fødevarer",
+    office: "Administration, salg og akademisk",
+    industry: "Industri",
   },
   menu: {
     menu: "Menu",

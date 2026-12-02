@@ -104,6 +104,8 @@ export function MunicipalitySheet({
     }
   }
 
+  const hasOfficialData = municipality.sources.totalJobs === "jobindsats_y25i07_import";
+
   const translateY =
     visualMode === "expanded"
       ? "0%"
@@ -124,7 +126,9 @@ export function MunicipalitySheet({
                 dir="auto"
                 className="rounded-full bg-white/88 px-3 py-1.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-900/6"
               >
-                ca. {formatCount(locale, municipality.totalJobs)} {copy.jobsSuffix}
+                {hasOfficialData
+                  ? `ca. ${formatCount(locale, municipality.totalJobs)} ${copy.jobsSuffix}`
+                  : dictionary.municipalityPage.dataStatusFallback}
               </span>
             </div>
 
@@ -132,7 +136,7 @@ export function MunicipalitySheet({
               {municipality.topIndustries.slice(0, 3).map((industry) => (
                 <a
                   key={municipality.slug + "-kiosk-" + industry.slug}
-                  href={buildJobnetIndustrySearchUrl(municipality.name, industry.name)}
+                  href={buildJobnetIndustrySearchUrl(municipality.name, industry)}
                   target="_blank"
                   rel="noreferrer"
                   title={dictionary.municipalityPage.relatedJobnetSearchHint}
@@ -262,7 +266,9 @@ export function MunicipalitySheet({
                       dir="auto"
                       className={`rounded-full bg-white/82 font-semibold text-slate-600 ring-1 ring-slate-900/6 ${kioskMode ? "px-3 py-1.5 text-[11px]" : "px-2.5 py-1 text-[10px]"}`}
                     >
-                      ca. {formatCount(locale, municipality.totalJobs)} {copy.jobsSuffix}
+                      {hasOfficialData
+                        ? `ca. ${formatCount(locale, municipality.totalJobs)} ${copy.jobsSuffix}`
+                        : dictionary.municipalityPage.dataStatusFallback}
                     </span>
                   </div>
 
@@ -304,7 +310,7 @@ export function MunicipalitySheet({
                 {visibleIndustries.map((industry) => (
                   <a
                     key={municipality.slug + "-sheet-" + industry.slug}
-                    href={buildJobnetIndustrySearchUrl(municipality.name, industry.name)}
+                    href={buildJobnetIndustrySearchUrl(municipality.name, industry)}
                     target="_blank"
                     rel="noreferrer"
                     title={dictionary.municipalityPage.relatedJobnetSearchHint}

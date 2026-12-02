@@ -69,7 +69,7 @@ export const arDictionary: Dictionary = {
     dataStatusImportedTotalOnly:
       "يتم تحديث إجمالي أعداد الوظائف من استيراد Jobindsats. لا يزال توزيع الصناعة وبطاقات الوظائف جزءاً من بيانات beta.",
     dataStatusFallback:
-      "لا يزال توزيع الصناعة والوظائف من بيانات beta، لكن الهيكل جاهز لمصادر البيانات التالية.",
+      "لا توجد أرقام رسمية لهذه البلدية حتى الآن.",
   },
   labels: {
     estimatedRoles: "الأدوار المقدرة في هذه الصناعة",
@@ -83,6 +83,8 @@ export const arDictionary: Dictionary = {
     education: "التعليم",
     tourism: "السياحة",
     food: "الغذاء",
+    office: "الإدارة والمبيعات والعمل الأكاديمي",
+    industry: "الصناعة",
   },
   menu: {
     menu: "القائمة",

@@ -115,20 +115,34 @@ export function buildMunicipalityDataStatus(
   return dictionary.municipalityPage.dataStatusFallback;
 }
 
+/**
+ * One Danish word per branch that actually occurs in job ads. The branch names themselves
+ * ("Teknologi", "Logistik", "Turisme") are product labels and rarely appear in ads.
+ */
+const JOBNET_BRANCH_KEYWORDS: Record<string, string> = {
+  health: "sundhed",
+  tech: "it",
+  build: "byggeri",
+  industry: "produktion",
+  logistics: "transport",
+  education: "undervisning",
+  tourism: "hotel",
+  food: "fødevarer",
+  office: "administration",
+};
+
+/**
+ * Jobnet has no documented municipality filter, so the municipality goes into the free-text
+ * search together with either a concrete job title or a branch keyword. Jobnet's only other
+ * documented location filter (postal code plus radius) cannot express a municipality border.
+ */
 export function buildJobnetIndustrySearchUrl(
   municipalityName: string,
-  industryName: string,
+  industry: { code: string; name: string },
   titleName?: string | null,
 ) {
-  const normalizedMunicipality = municipalityName.trim();
-  const searchTerms = [
-    normalizedMunicipality.toLocaleLowerCase("da-DK"),
-    titleName?.trim(),
-    industryName.trim(),
-    normalizedMunicipality,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const subject = titleName?.trim() || JOBNET_BRANCH_KEYWORDS[industry.code] || industry.name.trim();
+  const searchTerms = `${subject} ${municipalityName.trim()}`;
 
   return `https://jobnet.dk/find-job?searchString=${encodeURIComponent(searchTerms)}`;
 }

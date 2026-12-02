@@ -69,7 +69,7 @@ export const enDictionary: Dictionary = {
     dataStatusImportedTotalOnly:
       "Total job counts are updated from the Jobindsats import. Industry distribution and job cards are still partly sample data.",
     dataStatusFallback:
-      "Industry distribution and jobs are still sample data, but the structure is ready for the next data sources.",
+      "There are no official figures for this municipality yet.",
   },
   labels: {
     estimatedRoles: "estimated roles in this industry",
@@ -83,6 +83,8 @@ export const enDictionary: Dictionary = {
     education: "Education",
     tourism: "Tourism",
     food: "Food",
+    office: "Administration, sales and academic",
+    industry: "Industry",
   },
   menu: {
     menu: "Menu",

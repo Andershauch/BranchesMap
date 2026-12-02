@@ -69,7 +69,7 @@ export const plDictionary: Dictionary = {
     dataStatusImportedTotalOnly:
       "Całkowita liczba ofert pracy jest aktualizowana z importu Jobindsats. Rozkład branż i karty ofert to nadal częściowo dane przyk?adowe.",
     dataStatusFallback:
-      "Rozkład branż i oferty pracy to nadal dane przyk?adowe, ale struktura jest gotowa na kolejne źródła danych.",
+      "Dla tej gminy nie ma jeszcze oficjalnych danych.",
   },
   labels: {
     estimatedRoles: "szacowana liczba stanowisk w tej branży",
@@ -83,6 +83,8 @@ export const plDictionary: Dictionary = {
     education: "Edukacja",
     tourism: "Turystyka",
     food: "Żywność",
+    office: "Administracja, sprzedaż i praca akademicka",
+    industry: "Przemysł",
   },
   menu: {
     menu: "Menu",

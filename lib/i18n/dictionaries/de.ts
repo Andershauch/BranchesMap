@@ -69,7 +69,7 @@ export const deDictionary: Dictionary = {
     dataStatusImportedTotalOnly:
       "Die Gesamtzahl der Jobs wird über den Jobindsats-Import aktualisiert. Branchenverteilung und Jobkarten sind noch teilweise Beispieldaten.",
     dataStatusFallback:
-      "Branchenverteilung und Jobs sind noch Beispieldaten, aber die Struktur ist bereit für die nächsten Datenquellen.",
+      "Für diese Kommune liegen noch keine offiziellen Zahlen vor.",
   },
   labels: {
     estimatedRoles: "geschätzte Rollen in dieser Branche",
@@ -83,6 +83,8 @@ export const deDictionary: Dictionary = {
     education: "Bildung",
     tourism: "Tourismus",
     food: "Lebensmittel",
+    office: "Verwaltung, Vertrieb und Akademisches",
+    industry: "Industrie",
   },
   menu: {
     menu: "Menü",
