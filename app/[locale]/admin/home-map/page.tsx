@@ -6,12 +6,14 @@ import {
   homeMapLabelModes,
   type MunicipalityHomeMapLabelMode,
 } from "@/lib/config/home-map-display";
-import { getMunicipalityHomeMapAdminRows } from "@/lib/data/municipalities";
+import { getMunicipalityHomeMapAdminRows, getMunicipalitySummaries } from "@/lib/data/municipalities";
+import { defaultStartMunicipalitySlug, resolveStartSlug } from "@/lib/home-start";
 import { isValidLocale, type AppLocale } from "@/lib/i18n/config";
 import { getRuntimeDictionary } from "@/lib/i18n/runtime-dictionaries";
+import { getStartMunicipalitySlug } from "@/lib/server/app-settings";
 import { requireAdminUser } from "@/lib/server/auth";
 
-import { updateMunicipalityHomeMapAction } from "./actions";
+import { updateMunicipalityHomeMapAction, updateStartMunicipalityAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +21,36 @@ type AdminHomeMapPageProps = {
   params: Promise<{
     locale: string;
   }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+function startMunicipalityCopy(locale: AppLocale) {
+  return locale === "da"
+    ? {
+        title: "Startkommune",
+        intro:
+          "Kortet åbner på denne kommune, og nulstil-knappen vender tilbage til den. Kioskens rejsetid regnes også herfra, medmindre koordinater er sat i driftsopsætningen. Et link med ?focus= kan give en enkelt skærm en anden start.",
+        label: "Startkommune",
+        save: "Gem startkommune",
+        saved: "Startkommunen er gemt.",
+        errors: {
+          invalid: "Kommunen kan ikke bruges som start.",
+          save_failed: "Startkommunen kunne ikke gemmes. Prøv igen.",
+        } as Record<string, string>,
+      }
+    : {
+        title: "Starting municipality",
+        intro:
+          "The map opens on this municipality and the reset button returns to it. The kiosk travel time is also measured from here unless coordinates are set in the deployment configuration. A link with ?focus= can give a single screen another start.",
+        label: "Starting municipality",
+        save: "Save starting municipality",
+        saved: "The starting municipality has been saved.",
+        errors: {
+          invalid: "That municipality cannot be used as the start.",
+          save_failed: "The starting municipality could not be saved. Try again.",
+        } as Record<string, string>,
+      };
+}
 
 function labelModeText(locale: AppLocale, mode: MunicipalityHomeMapLabelMode) {
   const labels = locale === "da"
@@ -54,7 +85,7 @@ function inactiveCountText(locale: AppLocale, value?: string) {
   return value ?? (locale === "da" ? "Inaktive kommuner" : "Inactive municipalities");
 }
 
-export default async function AdminHomeMapPage({ params }: AdminHomeMapPageProps) {
+export default async function AdminHomeMapPage({ params, searchParams }: AdminHomeMapPageProps) {
   noStore();
 
   const { locale } = await params;
@@ -68,7 +99,22 @@ export default async function AdminHomeMapPage({ params }: AdminHomeMapPageProps
   const text = dictionary.adminHomeMap;
   const loginPath = `/${locale}/login?redirectTo=${encodeURIComponent(`/${locale}/admin/home-map`)}`;
   const currentUser = await requireAdminUser(loginPath);
-  const municipalities = await getMunicipalityHomeMapAdminRows();
+  const [municipalities, startOptions, configuredStartSlug, search] = await Promise.all([
+    getMunicipalityHomeMapAdminRows(),
+    getMunicipalitySummaries(),
+    getStartMunicipalitySlug(),
+    searchParams,
+  ]);
+  const startText = startMunicipalityCopy(language);
+  const currentStartSlug =
+    resolveStartSlug({
+      requested: null,
+      configured: configuredStartSlug,
+      available: startOptions.map((option) => option.slug),
+    }) ?? defaultStartMunicipalitySlug;
+  const startErrorKey = typeof search.startError === "string" ? search.startError : "";
+  const startError = Object.hasOwn(startText.errors, startErrorKey) ? startText.errors[startErrorKey] : null;
+  const startSaved = search.startSaved === "1";
 
   const visibleCount = municipalities.filter((municipality) => municipality.homeMap.isPrimary).length;
   const attractCount = municipalities.filter((municipality) => municipality.homeMap.useInAttractMode).length;
@@ -101,6 +147,42 @@ export default async function AdminHomeMapPage({ params }: AdminHomeMapPageProps
           </p>
           <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900">{inactiveCount}</p>
         </article>
+      </section>
+
+      <section
+        aria-labelledby="start-municipality"
+        className="grid gap-3 rounded-[1.5rem] border border-slate-900/10 bg-slate-50/80 p-4"
+      >
+        <h2 id="start-municipality" className="text-lg font-semibold text-slate-900">{startText.title}</h2>
+        <p className="max-w-3xl text-sm leading-6 text-slate-600">{startText.intro}</p>
+        {startSaved ? <p role="status" className="text-sm font-medium text-teal-700">{startText.saved}</p> : null}
+        {startError ? (
+          <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
+            {startError}
+          </p>
+        ) : null}
+        <form action={updateStartMunicipalityAction} className="flex flex-wrap items-end gap-3">
+          <input type="hidden" name="locale" value={locale} />
+          <label className="flex flex-col gap-2 text-sm font-medium text-slate-700">
+            <span>{startText.label}</span>
+            <select
+              name="startSlug"
+              defaultValue={currentStartSlug}
+              className="min-w-[14rem] rounded-xl border border-slate-300 bg-white px-3 py-3"
+            >
+              {[...startOptions]
+                .sort((left, right) => left.name.localeCompare(right.name, "da"))
+                .map((option) => (
+                  <option key={option.slug} value={option.slug}>
+                    {option.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <button type="submit" className="inline-flex rounded-full bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-700">
+            {startText.save}
+          </button>
+        </form>
       </section>
 
       <div className="grid gap-3">

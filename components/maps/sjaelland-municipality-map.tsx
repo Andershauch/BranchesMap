@@ -24,7 +24,6 @@ const dragActivationPx = 10;
 const initialDesktopZoomLevel = 4.7;
 const initialMobileZoomLevel = 3.1;
 const initialDesktopBreakpoint = 1024;
-const initialZoomSlug = "naestved";
 const zoomInEvent = "branches-map:zoom-in";
 const zoomOutEvent = "branches-map:zoom-out";
 const resetEvent = "branches-map:reset";
@@ -349,6 +348,7 @@ export function SjaellandMunicipalityMap({
   municipalities,
   ariaLabel,
   focusedSlug,
+  homeSlug,
   detailsSlug,
   focusViewportToken,
   focusViewportAnimationMode = "instant",
@@ -360,6 +360,8 @@ export function SjaellandMunicipalityMap({
   municipalities: MunicipalitySummary[];
   ariaLabel: string;
   focusedSlug: string | null;
+  /** The municipality the map starts on and returns to when reset. */
+  homeSlug: string | null;
   detailsSlug: string | null;
   focusViewportToken?: number;
   focusViewportAnimationMode?: ViewportAnimationMode;
@@ -608,7 +610,7 @@ export function SjaellandMunicipalityMap({
     }
 
     const nextViewBox =
-      focusedSlug === initialZoomSlug
+      focusedSlug === homeSlug
         ? createFixedZoomFeatureViewBox(
             feature.bounds,
             window.innerWidth >= initialDesktopBreakpoint ? initialDesktopZoomLevel : initialMobileZoomLevel,
@@ -623,7 +625,7 @@ export function SjaellandMunicipalityMap({
     return () => {
       window.cancelAnimationFrame(frame);
     };
-  }, [applyViewBox, featureMap, features.length, focusedSlug]);
+  }, [applyViewBox, featureMap, features.length, focusedSlug, homeSlug]);
 
   useEffect(() => {
     if (!initialViewAppliedRef.current || !focusedSlug) {
@@ -636,7 +638,7 @@ export function SjaellandMunicipalityMap({
     }
 
     const nextViewBox =
-      focusedSlug === initialZoomSlug
+      focusedSlug === homeSlug
         ? createFixedZoomFeatureViewBox(
             feature.bounds,
             window.innerWidth >= initialDesktopBreakpoint ? initialDesktopZoomLevel : initialMobileZoomLevel,
@@ -650,7 +652,7 @@ export function SjaellandMunicipalityMap({
     return () => {
       window.cancelAnimationFrame(frame);
     };
-  }, [animateViewBoxTo, featureMap, focusViewportAnimationMode, focusViewportToken, focusedSlug]);
+  }, [animateViewBoxTo, featureMap, focusViewportAnimationMode, focusViewportToken, focusedSlug, homeSlug]);
 
   useEffect(() => {
     function handleZoomIn() {
@@ -680,7 +682,7 @@ export function SjaellandMunicipalityMap({
       movedDuringGestureRef.current = false;
       setIsDragging(false);
 
-      const initialFeature = featureMap.get(initialZoomSlug);
+      const initialFeature = homeSlug ? featureMap.get(homeSlug) : undefined;
       if (!initialFeature) {
         applyViewBox(initialViewBox);
         return;
@@ -690,7 +692,9 @@ export function SjaellandMunicipalityMap({
         window.innerWidth >= initialDesktopBreakpoint ? initialDesktopZoomLevel : initialMobileZoomLevel;
 
       applyViewBox(createFixedZoomFeatureViewBox(initialFeature.bounds, initialZoomLevel));
-      onMunicipalityPress(initialZoomSlug);
+      if (homeSlug) {
+        onMunicipalityPress(homeSlug);
+      }
     }
 
     window.addEventListener(zoomInEvent, handleZoomIn);
@@ -702,7 +706,7 @@ export function SjaellandMunicipalityMap({
       window.removeEventListener(zoomOutEvent, handleZoomOut);
       window.removeEventListener(resetEvent, handleReset);
     };
-  }, [applyViewBox, clearViewportAnimation, featureMap, onMunicipalityPress]);
+  }, [applyViewBox, clearViewportAnimation, featureMap, homeSlug, onMunicipalityPress]);
 
   function activateMunicipality(slug: string) {
     const feature = featureMap.get(slug);

@@ -12,10 +12,9 @@ import type { AppLocale } from "@/lib/i18n/config";
 type KioskTravelOrigin = {
   latitude: number;
   longitude: number;
-  source: "env" | "default-naestved-center";
+  source: "env" | "start-municipality-center";
 };
 
-const defaultInitialFocusedSlug = "naestved";
 const kioskIdleTimeoutMs = 75 * 1000;
 const kioskAttractLoopStepMs = 10 * 1000;
 const kioskAttractMunicipalityCount = 5;
@@ -79,12 +78,11 @@ export function HomeMapExplorer({
     return [...new Set([...attractSlugs, ...primarySlugs, ...fallbackSlugs])].slice(0, kioskAttractMunicipalityCount);
   }, [sortedMunicipalities]);
 
+  // The page has already chosen the starting municipality; this only guards against one that is not on the map.
   const safeInitialFocusedSlug =
     initialFocusedSlug && sortedMunicipalities.some((municipality) => municipality.slug === initialFocusedSlug)
       ? initialFocusedSlug
-      : sortedMunicipalities.some((municipality) => municipality.slug === defaultInitialFocusedSlug)
-        ? defaultInitialFocusedSlug
-        : null;
+      : null;
 
   const [focusedSlug, setFocusedSlug] = useState<string | null>(safeInitialFocusedSlug);
   const [detailsSlug, setDetailsSlug] = useState<string | null>(safeInitialFocusedSlug);
@@ -324,6 +322,7 @@ export function HomeMapExplorer({
           municipalities={sortedMunicipalities}
           ariaLabel={ariaLabel}
           focusedSlug={focusedSlug}
+          homeSlug={safeInitialFocusedSlug}
           detailsSlug={detailsSlug}
           focusViewportToken={mapFocusToken}
           focusViewportAnimationMode={effectiveKioskIdleMode ? "smooth" : "instant"}

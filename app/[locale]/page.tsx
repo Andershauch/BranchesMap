@@ -5,8 +5,10 @@ import QRCode from "qrcode";
 import { HomeMapExplorer } from "@/components/home/home-map-explorer";
 import { getKioskTravelOrigin } from "@/lib/config/kiosk";
 import { getMunicipalitySummaries } from "@/lib/data/municipalities";
+import { resolveStartSlug } from "@/lib/home-start";
 import { isValidLocale, locales, type AppLocale } from "@/lib/i18n/config";
 import { getRuntimeDictionary } from "@/lib/i18n/runtime-dictionaries";
+import { getStartMunicipalitySlug } from "@/lib/server/app-settings";
 import { getTrustedAppBaseUrl } from "@/lib/server/request-origin";
 import { resolveKioskMode } from "@/lib/kiosk-mode";
 import { isKioskDevice } from "@/lib/server/kiosk-device";
@@ -35,8 +37,13 @@ export async function generateMetadata({
     return {};
   }
 
+  // A screen that starts on another municipality keeps that start when it is installed as an app.
+  const focus = getStringParam(search.focus);
+
   return {
-    manifest: "/manifest-kiosk.webmanifest",
+    manifest: focus && /^[a-z0-9-]{2,64}$/.test(focus)
+      ? `/manifest-kiosk.webmanifest?focus=${focus}`
+      : "/manifest-kiosk.webmanifest",
   };
 }
 
@@ -47,17 +54,20 @@ export default async function LocalizedHomePage({ params, searchParams }: Locali
     notFound();
   }
 
-  const [municipalities, dictionary, search] = await Promise.all([
+  const [municipalities, dictionary, search, configuredStartSlug] = await Promise.all([
     getMunicipalitySummaries(),
     getRuntimeDictionary(locale as AppLocale),
     searchParams,
+    getStartMunicipalitySlug(),
   ]);
   const requestedFocusSlug = getStringParam(search.focus);
   const kioskModeEnabled = resolveKioskMode(getStringParam(search.kiosk), await isKioskDevice());
-  const kioskTravelOrigin = kioskModeEnabled ? getKioskTravelOrigin() : null;
-  const initialFocusedSlug = municipalities.some((municipality) => municipality.slug === requestedFocusSlug)
-    ? requestedFocusSlug
-    : null;
+  const initialFocusedSlug = resolveStartSlug({
+    requested: requestedFocusSlug,
+    configured: configuredStartSlug,
+    available: municipalities.map((municipality) => municipality.slug),
+  });
+  const kioskTravelOrigin = kioskModeEnabled ? getKioskTravelOrigin(initialFocusedSlug) : null;
   const appBaseUrl = getTrustedAppBaseUrl();
   const handoffUrl = new URL(`/${locale}`, appBaseUrl);
   const handoffQrDataUrl = kioskModeEnabled

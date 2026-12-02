@@ -275,6 +275,13 @@ model AuditEvent {
   @@index([createdAt])
 }
 
+/// Small key-value settings an administrator can change, for example the map's starting municipality.
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
 model RateLimitBucket {
   key       String   @id
   count     Int
