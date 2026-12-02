@@ -118,7 +118,7 @@ export function buildMunicipalityDataStatus(
 /**
  * Jobnet's own "jobområde" filter codes (the `occupationAreas` parameter), found by reading the
  * facets of Jobnet's public search API and checking which jobs sit under each code. They are not
- * officially documented, so they could change. Each of our branches covers one or more areas:
+ * officially documented, so they could change. The codes are:
  *
  * 10000 Sundhed, omsorg og personlig pleje   | 20000 Undervisning og vejledning
  * 30000 Pædagogisk, socialt og kirkeligt     | 40000 Bygge og anlæg
@@ -131,24 +131,34 @@ export function buildMunicipalityDataStatus(
  * 210000 Akademisk arbejde                   | 220000 Ledelse   | 230000 Elever
  * (140000 Rengøring, 150000 Design and 160000 Vagt/sikkerhed are not part of any branch.)
  */
-const JOBNET_OCCUPATION_AREAS: Record<string, number[]> = {
-  health: [10000],
-  education: [20000, 30000, 230000],
-  build: [40000],
-  industry: [50000, 60000, 180000, 200000],
-  office: [80000, 90000, 210000, 220000],
-  tourism: [100000, 130000],
-  tech: [110000],
-  logistics: [120000],
-  food: [170000, 190000],
+/**
+ * One Jobnet job area per branch. jobnet.dk cannot filter on several areas from a link: the page
+ * rewrites them to a comma list and then finds nothing (checked in a browser: Halsnæs with four
+ * areas gave "Ingen stillinger", while the API finds 8 with repeated parameters). So branches that
+ * cover several areas link to their largest one, by number of ads, and the job title chips cover
+ * the rest:
+ * - education: 30000 (not 20000 Undervisning, 230000 Elever)
+ * - industry: 50000 (not 60000, 180000, 200000)
+ * - office: 210000 Akademisk arbejde (not 80000 Kontor, 90000 Salg, 220000 Ledelse)
+ * - tourism: 130000 Hotel, restauration (not 100000 Medie/kultur) | food: 170000 (not 190000)
+ */
+const JOBNET_OCCUPATION_AREA: Record<string, number> = {
+  health: 10000,
+  education: 30000,
+  build: 40000,
+  industry: 50000,
+  office: 210000,
+  tourism: 130000,
+  tech: 110000,
+  logistics: 120000,
+  food: 170000,
 };
 
 /**
  * Jobnet has no municipality filter, so the municipality name goes into the free-text search
  * (in a check, about 90 % of the first 50 hits for "Næstved" were in Næstved).
  * - A job title chip searches "<title> <municipality>".
- * - A branch button searches the municipality and filters on the branch's Jobnet job areas.
- *   Several areas are written as repeated parameters, which is how Jobnet's search API takes them.
+ * - A branch button searches the municipality and filters on the branch's Jobnet job area.
  */
 export function buildJobnetIndustrySearchUrl(
   municipalityName: string,
@@ -162,11 +172,8 @@ export function buildJobnetIndustrySearchUrl(
     return `https://jobnet.dk/find-job?searchString=${encodeURIComponent(`${title} ${municipality}`)}`;
   }
 
-  const areas = JOBNET_OCCUPATION_AREAS[industry.code] ?? [];
-  const params = [
-    `searchString=${encodeURIComponent(municipality)}`,
-    ...areas.map((area) => `occupationAreas=${area}`),
-  ];
+  const area = JOBNET_OCCUPATION_AREA[industry.code];
+  const areaParam = area ? `&occupationAreas=${area}` : "";
 
-  return `https://jobnet.dk/find-job?${params.join("&")}`;
+  return `https://jobnet.dk/find-job?searchString=${encodeURIComponent(municipality)}${areaParam}`;
 }
