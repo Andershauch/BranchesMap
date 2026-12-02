@@ -116,33 +116,57 @@ export function buildMunicipalityDataStatus(
 }
 
 /**
- * One Danish word per branch that actually occurs in job ads. The branch names themselves
- * ("Teknologi", "Logistik", "Turisme") are product labels and rarely appear in ads.
+ * Jobnet's own "jobområde" filter codes (the `occupationAreas` parameter), found by reading the
+ * facets of Jobnet's public search API and checking which jobs sit under each code. They are not
+ * officially documented, so they could change. Each of our branches covers one or more areas:
+ *
+ * 10000 Sundhed, omsorg og personlig pleje   | 20000 Undervisning og vejledning
+ * 30000 Pædagogisk, socialt og kirkeligt     | 40000 Bygge og anlæg
+ * 50000 Jern, metal og auto                  | 60000 Industriel produktion
+ * 80000 Kontor, administration, regnskab     | 90000 Salg, indkøb og markedsføring
+ * 100000 Medie, kultur, turisme, idræt       | 110000 It og teleteknik
+ * 120000 Transport, post, lager              | 130000 Hotel, restauration, køkken
+ * 170000 Landbrug, skovbrug, gartneri        | 180000 Tekstil og beklædning
+ * 190000 Nærings- og nydelsesmiddel          | 200000 Træ, møbel, glas og keramik
+ * 210000 Akademisk arbejde                   | 220000 Ledelse   | 230000 Elever
+ * (140000 Rengøring, 150000 Design and 160000 Vagt/sikkerhed are not part of any branch.)
  */
-const JOBNET_BRANCH_KEYWORDS: Record<string, string> = {
-  health: "sundhed",
-  tech: "it",
-  build: "byggeri",
-  industry: "produktion",
-  logistics: "transport",
-  education: "undervisning",
-  tourism: "hotel",
-  food: "fødevarer",
-  office: "administration",
+const JOBNET_OCCUPATION_AREAS: Record<string, number[]> = {
+  health: [10000],
+  education: [20000, 30000, 230000],
+  build: [40000],
+  industry: [50000, 60000, 180000, 200000],
+  office: [80000, 90000, 210000, 220000],
+  tourism: [100000, 130000],
+  tech: [110000],
+  logistics: [120000],
+  food: [170000, 190000],
 };
 
 /**
- * Jobnet has no documented municipality filter, so the municipality goes into the free-text
- * search together with either a concrete job title or a branch keyword. Jobnet's only other
- * documented location filter (postal code plus radius) cannot express a municipality border.
+ * Jobnet has no municipality filter, so the municipality name goes into the free-text search
+ * (in a check, about 90 % of the first 50 hits for "Næstved" were in Næstved).
+ * - A job title chip searches "<title> <municipality>".
+ * - A branch button searches the municipality and filters on the branch's Jobnet job areas.
+ *   Several areas are written as repeated parameters, which is how Jobnet's search API takes them.
  */
 export function buildJobnetIndustrySearchUrl(
   municipalityName: string,
   industry: { code: string; name: string },
   titleName?: string | null,
 ) {
-  const subject = titleName?.trim() || JOBNET_BRANCH_KEYWORDS[industry.code] || industry.name.trim();
-  const searchTerms = `${subject} ${municipalityName.trim()}`;
+  const municipality = municipalityName.trim();
+  const title = titleName?.trim();
 
-  return `https://jobnet.dk/find-job?searchString=${encodeURIComponent(searchTerms)}`;
+  if (title) {
+    return `https://jobnet.dk/find-job?searchString=${encodeURIComponent(`${title} ${municipality}`)}`;
+  }
+
+  const areas = JOBNET_OCCUPATION_AREAS[industry.code] ?? [];
+  const params = [
+    `searchString=${encodeURIComponent(municipality)}`,
+    ...areas.map((area) => `occupationAreas=${area}`),
+  ];
+
+  return `https://jobnet.dk/find-job?${params.join("&")}`;
 }
