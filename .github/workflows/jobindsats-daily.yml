@@ -38,3 +38,11 @@ jobs:
         env:
           NODE_ENV: production
         run: npm run jobindsats:daily
+
+      - name: Tell the operations contact that the run failed
+        if: failure()
+        shell: bash
+        run: >-
+          curl --silent --show-error --max-time 30 --request POST
+          --header "x-follows-check-secret: $FOLLOW_CHECK_SECRET"
+          "$APP_BASE_URL/api/ops/import-health?run=${{ github.run_id }}"
