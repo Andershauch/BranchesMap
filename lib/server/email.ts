@@ -60,6 +60,28 @@ async function sendAccountLinkEmail({
   }
 }
 
+/** Plain-text mail to the people who operate the service, for example when the import stops. */
+export async function sendOperationsAlertEmail({
+  to,
+  subject,
+  text,
+}: {
+  to: string[];
+  subject: string;
+  text: string;
+}) {
+  const { error } = await getResendClient().emails.send({
+    from: getMailFromAddress(),
+    to,
+    subject,
+    text,
+  });
+
+  if (error) {
+    throw new Error(error.message || "Kunne ikke sende e-mail.");
+  }
+}
+
 export async function sendUserInvitationEmail({
   to,
   inviteUrl,

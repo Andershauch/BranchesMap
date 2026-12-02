@@ -1,0 +1,24 @@
+name: Send test alert
+
+# Sends one test mail to the alert recipients, to prove the alert chain works.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-alert:
+    # Repository-level secrets are production secrets.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      FOLLOW_CHECK_SECRET: ${{ secrets.FOLLOW_CHECK_SECRET }}
+      APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+    steps:
+      - name: Ask the app to send a test alert
+        run: >-
+          curl --fail-with-body --silent --show-error --max-time 30 --request POST
+          --header "x-follows-check-secret: $FOLLOW_CHECK_SECRET"
+          "$APP_BASE_URL/api/ops/import-health?test=1"

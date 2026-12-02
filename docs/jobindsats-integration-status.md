@@ -49,7 +49,11 @@ The v3 integration has been live on `main` and in production since the staging r
 
 - Each municipality page states which month the figures are for (for example "oktober 2026"), taken from the latest imported snapshot. The text is `municipalityPage.dataPeriod` and exists in all eight locales. It is not part of the follow-change snapshot, so it does not mark follows as changed on its own.
 - The admin overview shows the time of the last successful import and the period, with a warning when no import has completed for more than 72 hours or has never completed. The threshold allows for GitHub's start delays. The check uses the last *completed* run, so it also catches runs that never start, for example if the API key stops working.
-- GitHub emails the person who last changed the workflow when a scheduled run fails. That is the only failure notification; nobody else is notified automatically.
+- **Failure mail.** Recipients are set in the Vercel variable `ALERT_RECIPIENTS` (comma separated, at most five), so no address is stored in this public repository. Mail is sent from the `MAIL_FROM` sender through Resend, which processes the recipient address.
+  - The import workflow calls `POST /api/ops/import-health` with the follow-check secret when a run fails, so the mail arrives within minutes.
+  - Vercel Cron calls `GET /api/ops/import-health` every day at 07:00 UTC with `CRON_SECRET`. It mails only when the import is stale, has never completed, or its last attempt failed. This also catches a workflow that GitHub no longer starts; GitHub disables scheduled workflows in a repository with no activity for 60 days.
+  - The "Send test alert" workflow sends one test mail on demand.
+  - GitHub's own failure email to the person who last changed the workflow still exists as a third signal.
 
 ## Import operations
 
@@ -59,8 +63,7 @@ Do not replace the existing StatBank estimate path solely because Jobindsats has
 
 ## Follow-up
 
-1. Decide who should be told when the import fails, and set up a notification to that person or channel if the GitHub email is not enough.
-2. Refresh this note when STAR changes table metadata, especially the ESCO hierarchy or yearly title values.
+1. Refresh this note when STAR changes table metadata, especially the ESCO hierarchy or yearly title values.
 
 ## Official references
 
