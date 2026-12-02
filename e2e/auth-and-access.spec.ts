@@ -192,7 +192,7 @@ test("a visitor can follow a municipality without an account, and the list lives
 
   await page.goto("/da/follows");
   await expect(page.getByRole("heading", { name: /Næstved/i })).toBeVisible();
-  await expect(page.getByText("Ny opdatering")).toHaveCount(0);
+  await expect(page.getByText("Ny opdatering", { exact: true })).toHaveCount(0);
 
   // The server has no say in it: pretend the data changed since the visitor last looked.
   await page.evaluate(() => {
@@ -202,9 +202,9 @@ test("a visitor can follow a municipality without an account, and the list lives
     window.localStorage.setItem(key, JSON.stringify(stored));
     window.dispatchEvent(new Event("jobvej:follows-changed"));
   });
-  await expect(page.getByText("Ny opdatering")).toBeVisible();
+  await expect(page.getByText("Ny opdatering", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Markér som set" }).click();
-  await expect(page.getByText("Ny opdatering")).toHaveCount(0);
+  await expect(page.getByText("Ny opdatering", { exact: true })).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByRole("heading", { name: /Næstved/i })).toBeVisible();
