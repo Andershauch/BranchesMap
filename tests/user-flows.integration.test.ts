@@ -265,7 +265,7 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
   // A signed-in user can change the password, which ends other sessions and reset links.
   const { changePassword } = await import("@/lib/server/password-change");
   const holder = await prisma.user.create({
-    data: { email: accountEmail, passwordHash: hashPassword("current-password-2026"), emailVerifiedAt: new Date() },
+    data: { email: accountEmail, passwordHash: hashPassword("current-password-2026"), emailVerifiedAt: new Date(), role: "admin" },
   });
   await prisma.userActionToken.create({
     data: { userId: holder.id, purpose: "password_reset", tokenHash: `reset-${fixture}`, expiresAt: new Date(Date.now() + 60_000) },

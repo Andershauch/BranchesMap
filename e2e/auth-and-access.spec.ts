@@ -46,8 +46,10 @@ test("a staff member can reset a password once using a valid reset link", async 
 
 test("a staff member can sign in and sign out", async ({ page }) => {
   await signIn(page, "admin@e2e.branchesmap.test");
+  await page.waitForLoadState("networkidle");
   await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("button", { name: "Log ud" }).click();
+  // The admin area has its own sign-out button; this is the one in the menu.
+  await page.getByRole("complementary").getByRole("button", { name: "Log ud" }).click();
   await expect(page).toHaveURL(/\/da(?:\?.*)?$/);
   await page.goto("/da/login");
   await expect(page.getByRole("heading", { name: "Log ind" })).toBeVisible();
@@ -68,6 +70,7 @@ test("nobody can register, and visitors only see a discreet staff login", async 
   }
 
   await page.goto("/da");
+  await page.waitForLoadState("networkidle");
   await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();
   await expect(page.getByRole("link", { name: "Medarbejderlogin" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Opret bruger" })).toHaveCount(0);
