@@ -175,7 +175,13 @@ Det vigtige designprincip er:
 
 Se [docs/admin-system-text-workflow.md](docs/admin-system-text-workflow.md) for den fulde arbejdsgang.
 
-## Follow checks
+## Fulgte kommuner
+
+Fulgte kommuner gemmes **kun i den enkeltes browser** (`localStorage`). Der oprettes ingen konto, og serveren ved ikke, hvem der følger hvad. Browseren husker, hvilken version af en kommunes tal den sidst så, og sammenligner med de versioner, serveren offentliggør på `GET /api/municipality-versions`. Er de forskellige, markeres kommunen med Ny opdatering. Listen vises på `/{locale}/follows`, hvor man også kan rydde alle sine data. På kiosken er det slået fra, fordi flere deler skærmen.
+
+## Follow checks (udfaset)
+
+Afsnittet herunder beskriver den tidligere serverbaserede løsning og gælder ikke længere.
 
 Fase 4A bruger et server-side snapshot af kommuneindholdet til at afgøre om en fulgt kommune har ændret sig.
 

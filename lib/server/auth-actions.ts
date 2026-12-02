@@ -11,7 +11,6 @@ import {
   consumeDistributedRateLimitGroup,
   getRateLimitClientIp,
 } from "@/lib/server/rate-limit";
-import { followMunicipalitySearch } from "@/lib/server/search-follows";
 import {
   parseLocaleValue,
   parseNormalizedEmail,
@@ -160,30 +159,7 @@ export async function loginAction(formData: FormData) {
     metadata: { locale },
   });
 
-  let finalRedirect = redirectTo;
-
-  if (followMunicipality) {
-      const followResult = await followMunicipalitySearch({
-      userId: user.user.id,
-      municipalitySlug: followMunicipality,
-      locale,
-    });
-
-    if (followResult.ok) {
-        await recordAuditEvent({
-        userId: user.user.id,
-        action: followResult.created ? "search_follow.create" : followResult.reactivated ? "search_follow.reactivate" : "search_follow.duplicate",
-        entityType: "SearchFollow",
-        entityId: followResult.follow.id,
-        metadata: { municipalitySlug: followMunicipality, via: "login" },
-      });
-      finalRedirect = withParams(finalRedirect, {
-        followed: followResult.created || followResult.reactivated ? "created" : "exists",
-      });
-    } else {
-      finalRedirect = withParams(finalRedirect, { followed: "error" });
-    }
-  }
+  const finalRedirect = redirectTo;
 
   await signIn("credentials", {
     email,

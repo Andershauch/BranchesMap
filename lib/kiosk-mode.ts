@@ -18,7 +18,6 @@ const accountSections = new Set([
   "login",
   "register",
   "reset-password",
-  "saved-searches",
   "setup",
   "verify-email",
 ]);
@@ -50,7 +49,7 @@ export function isBlockedOnKiosk(pathname: string) {
   const [, first, second] = pathname.split("/");
 
   if (first === "api") {
-    return second === "auth" || second === "follows" || second === "saved-searches";
+    return second === "auth";
   }
 
   return accountSections.has(second ?? "");
