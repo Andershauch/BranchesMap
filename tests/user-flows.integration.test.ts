@@ -371,6 +371,19 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
   assert.equal(await prisma.appSetting.count({ where: { key: "start_municipality" } }), 1);
   await prisma.appSetting.deleteMany({ where: { key: "start_municipality" } });
 
+  // A saved start view is stored once, read back, and can be cleared.
+  const { clearStartView, getStartView, saveStartView } = await import("@/lib/server/app-settings");
+  await clearStartView();
+  assert.equal(await getStartView(), null);
+  await saveStartView({ slug: "halsnaes", x: 410.5, y: 320, zoomFactor: 1.2 });
+  await saveStartView({ slug: "halsnaes", x: 420, y: 330, zoomFactor: 1.5 });
+  assert.deepEqual(await getStartView(), { slug: "halsnaes", x: 420, y: 330, zoomFactor: 1.5 });
+  assert.equal(await prisma.appSetting.count({ where: { key: "start_view" } }), 1);
+  await prisma.appSetting.update({ where: { key: "start_view" }, data: { value: "{broken" } });
+  assert.equal(await getStartView(), null, "a damaged value is ignored instead of breaking the page");
+  await clearStartView();
+  assert.equal(await prisma.appSetting.count({ where: { key: "start_view" } }), 0);
+
   // The import status follows the last completed run, not the last attempt.
   const { getJobindsatsImportStatus } = await import("@/lib/server/import-status");
   const statusNow = new Date("2026-12-02T12:00:00.000Z");

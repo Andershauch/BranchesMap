@@ -10,7 +10,8 @@ import { getMunicipalityHomeMapAdminRows, getMunicipalitySummaries } from "@/lib
 import { defaultStartMunicipalitySlug, resolveStartSlug } from "@/lib/home-start";
 import { isValidLocale, type AppLocale } from "@/lib/i18n/config";
 import { getRuntimeDictionary } from "@/lib/i18n/runtime-dictionaries";
-import { getStartMunicipalitySlug } from "@/lib/server/app-settings";
+import { getStartMunicipalitySlug, getStartView } from "@/lib/server/app-settings";
+import { clearStartViewAction } from "@/lib/server/start-view-actions";
 import { requireAdminUser } from "@/lib/server/auth";
 
 import { updateMunicipalityHomeMapAction, updateStartMunicipalityAction } from "./actions";
@@ -29,10 +30,13 @@ function startMunicipalityCopy(locale: AppLocale) {
     ? {
         title: "Startkommune",
         intro:
-          "Kortet åbner på denne kommune, og nulstil-knappen vender tilbage til den. Kioskens rejsetid regnes også herfra, medmindre koordinater er sat i driftsopsætningen. Et link med ?focus= kan give en enkelt skærm en anden start.",
+          "Kortet åbner på denne kommune, og nulstil-knappen vender tilbage til den. Kioskens rejsetid regnes også herfra, medmindre koordinater er sat i driftsopsætningen. Et link med ?focus= kan give en enkelt skærm en anden start. Vil du selv placere kortet, så flyt og zoom på forsiden som administrator, og tryk Gem som startvisning.",
         label: "Startkommune",
         save: "Gem startkommune",
         saved: "Startkommunen er gemt.",
+        viewSaved: "En gemt startvisning bruges for {name}.",
+        viewClear: "Brug automatisk placering",
+        viewCleared: "Startvisningen er nulstillet til automatisk placering.",
         errors: {
           invalid: "Kommunen kan ikke bruges som start.",
           save_failed: "Startkommunen kunne ikke gemmes. Prøv igen.",
@@ -41,10 +45,13 @@ function startMunicipalityCopy(locale: AppLocale) {
     : {
         title: "Starting municipality",
         intro:
-          "The map opens on this municipality and the reset button returns to it. The kiosk travel time is also measured from here unless coordinates are set in the deployment configuration. A link with ?focus= can give a single screen another start.",
+          "The map opens on this municipality and the reset button returns to it. The kiosk travel time is also measured from here unless coordinates are set in the deployment configuration. A link with ?focus= can give a single screen another start. To place the map yourself, move and zoom it on the home page as an administrator and press Save as start view.",
         label: "Starting municipality",
         save: "Save starting municipality",
         saved: "The starting municipality has been saved.",
+        viewSaved: "A saved start view is used for {name}.",
+        viewClear: "Use automatic placement",
+        viewCleared: "The start view has been reset to automatic placement.",
         errors: {
           invalid: "That municipality cannot be used as the start.",
           save_failed: "The starting municipality could not be saved. Try again.",
@@ -99,10 +106,11 @@ export default async function AdminHomeMapPage({ params, searchParams }: AdminHo
   const text = dictionary.adminHomeMap;
   const loginPath = `/${locale}/login?redirectTo=${encodeURIComponent(`/${locale}/admin/home-map`)}`;
   const currentUser = await requireAdminUser(loginPath);
-  const [municipalities, startOptions, configuredStartSlug, search] = await Promise.all([
+  const [municipalities, startOptions, configuredStartSlug, savedStartView, search] = await Promise.all([
     getMunicipalityHomeMapAdminRows(),
     getMunicipalitySummaries(),
     getStartMunicipalitySlug(),
+    getStartView(),
     searchParams,
   ]);
   const startText = startMunicipalityCopy(language);
@@ -115,6 +123,10 @@ export default async function AdminHomeMapPage({ params, searchParams }: AdminHo
   const startErrorKey = typeof search.startError === "string" ? search.startError : "";
   const startError = Object.hasOwn(startText.errors, startErrorKey) ? startText.errors[startErrorKey] : null;
   const startSaved = search.startSaved === "1";
+  const startViewCleared = search.startViewCleared === "1";
+  const savedViewName = savedStartView
+    ? startOptions.find((option) => option.slug === savedStartView.slug)?.name ?? savedStartView.slug
+    : null;
 
   const visibleCount = municipalities.filter((municipality) => municipality.homeMap.isPrimary).length;
   const attractCount = municipalities.filter((municipality) => municipality.homeMap.useInAttractMode).length;
@@ -156,6 +168,7 @@ export default async function AdminHomeMapPage({ params, searchParams }: AdminHo
         <h2 id="start-municipality" className="text-lg font-semibold text-slate-900">{startText.title}</h2>
         <p className="max-w-3xl text-sm leading-6 text-slate-600">{startText.intro}</p>
         {startSaved ? <p role="status" className="text-sm font-medium text-teal-700">{startText.saved}</p> : null}
+        {startViewCleared ? <p role="status" className="text-sm font-medium text-teal-700">{startText.viewCleared}</p> : null}
         {startError ? (
           <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
             {startError}
@@ -183,6 +196,15 @@ export default async function AdminHomeMapPage({ params, searchParams }: AdminHo
             {startText.save}
           </button>
         </form>
+        {savedViewName ? (
+          <form action={clearStartViewAction} className="flex flex-wrap items-center gap-3 text-sm text-slate-700">
+            <input type="hidden" name="locale" value={locale} />
+            <span>{startText.viewSaved.replace("{name}", savedViewName)}</span>
+            <button type="submit" className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:border-slate-900">
+              {startText.viewClear}
+            </button>
+          </form>
+        ) : null}
       </section>
 
       <div className="grid gap-3">

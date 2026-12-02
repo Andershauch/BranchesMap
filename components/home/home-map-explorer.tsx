@@ -7,7 +7,9 @@ import { MunicipalitySheet } from "@/components/home/municipality-sheet";
 import { SjaellandMunicipalityMap } from "@/components/maps/sjaelland-municipality-map";
 import type { MunicipalitySummary } from "@/lib/data/municipalities";
 import { municipalityTravelDestinations } from "@/lib/geo/municipality-centers";
+import type { StartView } from "@/lib/home-start";
 import type { AppLocale } from "@/lib/i18n/config";
+import { saveStartViewAction } from "@/lib/server/start-view-actions";
 
 type KioskTravelOrigin = {
   latitude: number;
@@ -40,6 +42,8 @@ export function HomeMapExplorer({
   locale,
   ariaLabel,
   initialFocusedSlug,
+  startView = null,
+  canEditStartView = false,
   kioskModeEnabled,
   kioskTravelOrigin,
   handoffUrl,
@@ -51,6 +55,9 @@ export function HomeMapExplorer({
   locale: AppLocale;
   ariaLabel: string;
   initialFocusedSlug?: string | null;
+  startView?: StartView | null;
+  /** True for a signed-in administrator looking at the starting municipality. */
+  canEditStartView?: boolean;
   kioskModeEnabled: boolean;
   kioskTravelOrigin: KioskTravelOrigin | null;
   handoffUrl: string;
@@ -303,6 +310,21 @@ export function HomeMapExplorer({
     setSheetMode("preview");
   }
 
+  const startViewLabels =
+    locale === "da"
+      ? { save: "Gem som startvisning", saved: "Startvisning gemt", failed: "Kunne ikke gemme" }
+      : { save: "Save as start view", saved: "Start view saved", failed: "Could not save" };
+
+  async function handleSaveStartView(view: { x: number; y: number; zoomFactor: number }) {
+    if (!safeInitialFocusedSlug) {
+      return false;
+    }
+
+    const result = await saveStartViewAction({ slug: safeInitialFocusedSlug, ...view });
+
+    return result.ok;
+  }
+
   function handleDismissDetails() {
     scheduleIdleMode();
     setSheetMode("closed");
@@ -323,6 +345,9 @@ export function HomeMapExplorer({
           ariaLabel={ariaLabel}
           focusedSlug={focusedSlug}
           homeSlug={safeInitialFocusedSlug}
+          savedStartView={startView}
+          onSaveStartView={canEditStartView ? handleSaveStartView : undefined}
+          startViewLabels={startViewLabels}
           detailsSlug={detailsSlug}
           focusViewportToken={mapFocusToken}
           focusViewportAnimationMode={effectiveKioskIdleMode ? "smooth" : "instant"}

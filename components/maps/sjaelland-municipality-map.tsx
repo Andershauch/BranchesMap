@@ -12,6 +12,8 @@ import {
 } from "react";
 
 import type { MunicipalitySummary } from "@/lib/data/municipalities";
+import type { StartView } from "@/lib/home-start";
+import { unionSignificantBounds, type FeatureBounds } from "@/lib/map-bounds";
 import { fetchSjaellandGeoJSON, type MunicipalityFeatureCollection } from "@/lib/geo/sjaelland";
 
 const width = 900;
@@ -106,13 +108,10 @@ type MapFeature = {
   municipality: MunicipalitySummary;
   pathData: string;
   marker: Point;
-  bounds: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    area: number;
-  };
+  /** The whole municipality, islands included. Used for label sizes. */
+  bounds: FeatureBounds;
+  /** The main parts only. Used for centring, so small islands do not pull the view off. */
+  focusBounds: FeatureBounds;
 };
 
 type RenderPathFeature = {
@@ -214,6 +213,28 @@ function createFeatureViewBox(bounds: MapFeature["bounds"]): ViewBox {
     width: nextWidth,
     height: nextHeight,
   });
+}
+
+/**
+ * The view the map starts on and returns to: the one an administrator saved for
+ * this municipality, or else a fixed zoom centred on its main parts.
+ */
+function createHomeViewBox(feature: MapFeature, savedView: StartView | null | undefined, isDesktop: boolean): ViewBox {
+  const defaultZoomLevel = isDesktop ? initialDesktopZoomLevel : initialMobileZoomLevel;
+
+  if (savedView && savedView.slug === feature.municipality.slug) {
+    const nextWidth = clamp(width / (defaultZoomLevel * savedView.zoomFactor), minViewWidth, width);
+    const nextHeight = nextWidth * aspectRatio;
+
+    return clampViewBox({
+      x: savedView.x - nextWidth / 2,
+      y: savedView.y - nextHeight / 2,
+      width: nextWidth,
+      height: nextHeight,
+    });
+  }
+
+  return createFixedZoomFeatureViewBox(feature.focusBounds, defaultZoomLevel);
 }
 
 function createFixedZoomFeatureViewBox(bounds: MapFeature["bounds"], zoomLevel: number): ViewBox {
@@ -356,6 +377,9 @@ export function SjaellandMunicipalityMap({
   followedMunicipalitySlugs,
   updatedMunicipalitySlugs,
   onMunicipalityPress,
+  savedStartView = null,
+  onSaveStartView,
+  startViewLabels,
 }: {
   municipalities: MunicipalitySummary[];
   ariaLabel: string;
@@ -369,6 +393,11 @@ export function SjaellandMunicipalityMap({
   followedMunicipalitySlugs: string[];
   updatedMunicipalitySlugs: string[];
   onMunicipalityPress: (slug: string) => void;
+  /** The view an administrator saved for the starting municipality. */
+  savedStartView?: StartView | null;
+  /** Only given to administrators; shows a button that saves the current view. */
+  onSaveStartView?: (view: { x: number; y: number; zoomFactor: number }) => Promise<boolean>;
+  startViewLabels?: { save: string; saved: string; failed: string };
 }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const gestureRef = useRef<GestureState | null>(null);
@@ -383,6 +412,7 @@ export function SjaellandMunicipalityMap({
   const [isDragging, setIsDragging] = useState(false);
   const [isDesktopViewport, setIsDesktopViewport] = useState(false);
   const [geoData, setGeoData] = useState<MunicipalityFeatureCollection | null>(null);
+  const [startViewStatus, setStartViewStatus] = useState<"idle" | "saved" | "failed">("idle");
   const zoomLevel = width / viewBox.width;
 
   useEffect(() => {
@@ -470,6 +500,13 @@ export function SjaellandMunicipalityMap({
 
         const [centroidX, centroidY] = path.centroid(feature as never);
         const [[minX, minY], [maxX, maxY]] = path.bounds(feature as never);
+        const parts =
+          feature.geometry.type === "MultiPolygon"
+            ? (feature.geometry.coordinates as unknown[]).map((coordinates) => {
+                const [[x0, y0], [x1, y1]] = path.bounds({ type: "Polygon", coordinates } as never);
+                return { x0, y0, x1, y1 };
+              })
+            : [{ x0: minX, y0: minY, x1: maxX, y1: maxY }];
         const tuning = labelTuning[municipality.slug] ?? {};
 
         return {
@@ -486,6 +523,7 @@ export function SjaellandMunicipalityMap({
             height: maxY - minY,
             area: (maxX - minX) * (maxY - minY),
           },
+          focusBounds: unionSignificantBounds(parts),
         } satisfies MapFeature;
       })
       .filter((value): value is NonNullable<typeof value> => Boolean(value));
@@ -611,11 +649,8 @@ export function SjaellandMunicipalityMap({
 
     const nextViewBox =
       focusedSlug === homeSlug
-        ? createFixedZoomFeatureViewBox(
-            feature.bounds,
-            window.innerWidth >= initialDesktopBreakpoint ? initialDesktopZoomLevel : initialMobileZoomLevel,
-          )
-        : createFeatureViewBox(feature.bounds);
+        ? createHomeViewBox(feature, savedStartView, window.innerWidth >= initialDesktopBreakpoint)
+        : createFeatureViewBox(feature.focusBounds);
 
     initialViewAppliedRef.current = true;
     const frame = window.requestAnimationFrame(() => {
@@ -625,7 +660,7 @@ export function SjaellandMunicipalityMap({
     return () => {
       window.cancelAnimationFrame(frame);
     };
-  }, [applyViewBox, featureMap, features.length, focusedSlug, homeSlug]);
+  }, [applyViewBox, featureMap, features.length, focusedSlug, homeSlug, savedStartView]);
 
   useEffect(() => {
     if (!initialViewAppliedRef.current || !focusedSlug) {
@@ -639,11 +674,8 @@ export function SjaellandMunicipalityMap({
 
     const nextViewBox =
       focusedSlug === homeSlug
-        ? createFixedZoomFeatureViewBox(
-            feature.bounds,
-            window.innerWidth >= initialDesktopBreakpoint ? initialDesktopZoomLevel : initialMobileZoomLevel,
-          )
-        : createFeatureViewBox(feature.bounds);
+        ? createHomeViewBox(feature, savedStartView, window.innerWidth >= initialDesktopBreakpoint)
+        : createFeatureViewBox(feature.focusBounds);
 
     const frame = window.requestAnimationFrame(() => {
       animateViewBoxTo(nextViewBox, focusViewportAnimationMode);
@@ -652,7 +684,7 @@ export function SjaellandMunicipalityMap({
     return () => {
       window.cancelAnimationFrame(frame);
     };
-  }, [animateViewBoxTo, featureMap, focusViewportAnimationMode, focusViewportToken, focusedSlug, homeSlug]);
+  }, [animateViewBoxTo, featureMap, focusViewportAnimationMode, focusViewportToken, focusedSlug, homeSlug, savedStartView]);
 
   useEffect(() => {
     function handleZoomIn() {
@@ -688,10 +720,7 @@ export function SjaellandMunicipalityMap({
         return;
       }
 
-      const initialZoomLevel =
-        window.innerWidth >= initialDesktopBreakpoint ? initialDesktopZoomLevel : initialMobileZoomLevel;
-
-      applyViewBox(createFixedZoomFeatureViewBox(initialFeature.bounds, initialZoomLevel));
+      applyViewBox(createHomeViewBox(initialFeature, savedStartView, window.innerWidth >= initialDesktopBreakpoint));
       if (homeSlug) {
         onMunicipalityPress(homeSlug);
       }
@@ -706,7 +735,7 @@ export function SjaellandMunicipalityMap({
       window.removeEventListener(zoomOutEvent, handleZoomOut);
       window.removeEventListener(resetEvent, handleReset);
     };
-  }, [applyViewBox, clearViewportAnimation, featureMap, homeSlug, onMunicipalityPress]);
+  }, [applyViewBox, clearViewportAnimation, featureMap, homeSlug, onMunicipalityPress, savedStartView]);
 
   function activateMunicipality(slug: string) {
     const feature = featureMap.get(slug);
@@ -716,7 +745,7 @@ export function SjaellandMunicipalityMap({
 
     if (focusedSlug !== slug) {
       clearViewportAnimation();
-      applyViewBox(createFeatureViewBox(feature.bounds));
+      applyViewBox(createFeatureViewBox(feature.focusBounds));
     }
 
     onMunicipalityPress(slug);
@@ -901,6 +930,24 @@ export function SjaellandMunicipalityMap({
     finishPointerInteraction(event);
   }
 
+  async function handleSaveStartView() {
+    if (!onSaveStartView) {
+      return;
+    }
+
+    const current = currentViewBoxRef.current;
+    const defaultZoomLevel = window.innerWidth >= initialDesktopBreakpoint ? initialDesktopZoomLevel : initialMobileZoomLevel;
+    const round = (value: number) => Math.round(value * 1000) / 1000;
+    const saved = await onSaveStartView({
+      x: round(current.x + current.width / 2),
+      y: round(current.y + current.height / 2),
+      zoomFactor: round(width / current.width / defaultZoomLevel),
+    });
+
+    setStartViewStatus(saved ? "saved" : "failed");
+    window.setTimeout(() => setStartViewStatus("idle"), 4000);
+  }
+
   if (!geoData || !mapHelpers) {
     return (
       <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_24%_12%,#eef7fb_0%,#d8eaf0_34%,#b9d0d8_68%,#93adb9_100%)]">
@@ -911,6 +958,28 @@ export function SjaellandMunicipalityMap({
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(circle_at_24%_12%,#eef7fb_0%,#d8eaf0_34%,#b9d0d8_68%,#93adb9_100%)]">
+      {onSaveStartView && startViewLabels && focusedSlug === homeSlug ? (
+        <div className="absolute left-3 top-[calc(var(--app-header-height)+0.75rem)] z-30 flex max-w-[16rem] flex-col items-start gap-2">
+          <button
+            type="button"
+            onClick={handleSaveStartView}
+            className="rounded-full border border-white/70 bg-white/85 px-4 py-2 text-xs font-semibold text-slate-900 shadow-[0_10px_24px_rgba(15,23,42,0.12)] backdrop-blur-xl transition hover:bg-white"
+          >
+            {startViewLabels.save}
+          </button>
+          {startViewStatus !== "idle" ? (
+            <p
+              role="status"
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                startViewStatus === "saved" ? "bg-emerald-100 text-emerald-900" : "bg-rose-100 text-rose-800"
+              }`}
+            >
+              {startViewStatus === "saved" ? startViewLabels.saved : startViewLabels.failed}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       <svg
         ref={svgRef}
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}

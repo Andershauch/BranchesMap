@@ -184,6 +184,37 @@ test("an administrator can choose the municipality the map starts on", async ({ 
   }
 });
 
+test("an administrator can save the current map view as the start view", async ({ page }) => {
+  const saveButton = page.getByRole("button", { name: "Gem som startvisning" });
+
+  // Visitors never see the button.
+  await page.goto("/da");
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator("svg[role='img']")).toBeVisible();
+  await expect(saveButton).toHaveCount(0);
+
+  await signIn(page, "admin@e2e.branchesmap.test");
+  await page.goto("/da");
+  await page.waitForLoadState("networkidle");
+
+  try {
+    await expect(saveButton).toBeVisible();
+    await saveButton.click();
+    await expect(page.getByRole("status").filter({ hasText: "Startvisning gemt" })).toBeVisible();
+
+    await page.goto("/da/admin/home-map");
+    await expect(page.getByText(/En gemt startvisning bruges for/)).toBeVisible();
+  } finally {
+    await page.goto("/da/admin/home-map");
+    await page.waitForLoadState("networkidle");
+    const reset = page.getByRole("button", { name: "Brug automatisk placering" });
+    if (await reset.count()) {
+      await reset.click();
+      await expect(page.getByText("Startvisningen er nulstillet")).toBeVisible();
+    }
+  }
+});
+
 test("an invited admin can accept the invitation only once", async ({ page }) => {
   await page.goto("/da/invite/e2e-invite-token-2026");
   await page.waitForLoadState("networkidle");
