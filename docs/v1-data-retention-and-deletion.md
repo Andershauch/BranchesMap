@@ -44,7 +44,7 @@ Stored data:
 
 Retention rule for V1:
 
-- retain until the user asks for deletion or support initiates an approved deletion
+- retain until the user deletes the account, asks for deletion, or support initiates an approved deletion
 - no automatic inactivity deletion is implemented in product code in V1
 - admin accounts must be reviewed manually and must not be shared accounts
 
@@ -138,7 +138,15 @@ Retention rule for V1:
    - `npm run user:delete -- --email user@example.com --execute`
 6. Record that deletion was completed in the support log or release/support note.
 
+### Self-service deletion
+
+- citizens can delete their own account on `/{locale}/account`; it removes the same data as the deletion script (section "What the deletion script does")
+- the only trace is a log row saying that a self-service deletion happened, without identifiers
+- admin and superadmin accounts cannot delete themselves in the app
+
 ### Admin-account deletion
+
+- transfer the superadmin role before deleting the account that holds it
 
 - admin accounts must not be deleted casually
 - review admin access first
@@ -168,7 +176,7 @@ The GitHub Actions workflow `Clean up expired data` runs `npm run data:cleanup` 
 
 The following are still true in V1:
 
-- there is no user self-service account deletion flow in the product UI
+- self-service deletion covers citizen accounts only
 - the cleanup job only runs against the production database
 - deletion does not reach copies outside the database: sent mail in Resend, platform logs in Vercel, and Neon history and snapshots until they expire
 - log rows about other people that a deleted administrator created (for example an invited address) remain until the 180-day limit

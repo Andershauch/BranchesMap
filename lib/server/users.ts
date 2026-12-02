@@ -188,6 +188,18 @@ export type AdminUserListItem = {
   followCount: number;
 };
 
+/** Counts every account, independently of search and paging. */
+export async function countUsersByRole() {
+  const groups = await prisma.user.groupBy({ by: ["role"], _count: { _all: true } });
+  const counts = { user: 0, admin: 0, superadmin: 0 };
+
+  for (const group of groups) {
+    counts[group.role] = group._count._all;
+  }
+
+  return { ...counts, total: counts.user + counts.admin + counts.superadmin };
+}
+
 export async function listUsersForAdmin({
   query,
   page,

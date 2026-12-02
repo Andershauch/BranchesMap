@@ -95,6 +95,31 @@ async function main() {
     },
   });
 
+  const accountEmail = "account-change@e2e.branchesmap.test";
+  await prisma.user.upsert({
+    where: { email: accountEmail },
+    update: { passwordHash, locale: "da", role: "user", isActive: true, emailVerifiedAt: new Date() },
+    create: { email: accountEmail, name: "E2E Account Change", passwordHash, locale: "da", role: "user", isActive: true, emailVerifiedAt: new Date() },
+  });
+  const selfDeleteEmail = "self-delete@e2e.branchesmap.test";
+  await prisma.user.upsert({
+    where: { email: selfDeleteEmail },
+    update: { passwordHash, locale: "da", role: "user", isActive: true, emailVerifiedAt: new Date() },
+    create: { email: selfDeleteEmail, name: "E2E Self Delete", passwordHash, locale: "da", role: "user", isActive: true, emailVerifiedAt: new Date() },
+  });
+  const revocableEmail = "revocable-invite@e2e.branchesmap.test";
+  await prisma.userInvitation.deleteMany({ where: { email: revocableEmail } });
+  await prisma.userInvitation.create({
+    data: {
+      email: revocableEmail,
+      locale: "da",
+      role: "user",
+      tokenHash: createHash("sha256").update("e2e-revocable-invite-token-2026").digest("hex"),
+      invitedByUserId: users.get("superadmin")!,
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+    },
+  });
+
   console.log("Seeded isolated E2E fixtures. Test password: E2E-only-password-2026");
 }
 

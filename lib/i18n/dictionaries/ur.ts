@@ -88,6 +88,7 @@ export const urDictionary: Dictionary = {
     close: "مینو بند کریں",
     home: "نقشہ",
     follows: "فالو کردہ",
+    account: "میرا اکاؤنٹ",
     admin: "ایڈمن",
     login: "لاگ ان",
     register: "اکاؤنٹ بنائیں",

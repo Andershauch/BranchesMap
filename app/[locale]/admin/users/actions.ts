@@ -3,21 +3,31 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { signOut } from "@/auth";
 import { recordAuditEvent } from "@/lib/server/audit";
 import { getCurrentSuperAdminUser } from "@/lib/server/auth";
 import { requireSuperAdminAuth } from "@/lib/server/admin-auth";
-import { parseEnumValue, parseNormalizedEmail, parseOptionalString } from "@/lib/server/input-validation";
+import {
+  isRecordId,
+  parseEnumValue,
+  parseLocaleValue,
+  parseNormalizedEmail,
+  parseOptionalString,
+} from "@/lib/server/input-validation";
 import {
   updateUserActiveState,
   updateUserAdminRole,
 } from "@/lib/server/users";
-import { createUserInvitation } from "@/lib/server/user-invitations";
+import { createUserInvitation, revokeUserInvitation } from "@/lib/server/user-invitations";
+import { recordSecurityEvent } from "@/lib/server/security-events";
+import { transferSuperAdmin } from "@/lib/server/superadmin-transfer";
 
 function buildParams(input: {
   query: string;
   page: string;
   saved?: boolean;
   created?: boolean;
+  revoked?: boolean;
   error?: string;
 }) {
   const params = new URLSearchParams();
@@ -25,6 +35,7 @@ function buildParams(input: {
   if (input.page && input.page !== "1") params.set("page", input.page);
   if (input.saved) params.set("saved", "1");
   if (input.created) params.set("created", "1");
+  if (input.revoked) params.set("revoked", "1");
   if (input.error) params.set("error", input.error);
   return params;
 }
@@ -52,10 +63,12 @@ export async function createUserInvitationAction(formData: FormData) {
     const params = buildParams({
       query,
       page,
-      error: "E-mail er påkrævet.",
+      error: "missing_email",
     });
     redirect(`/${pageLocaleValue}/admin/users?${params.toString()}`);
   }
+
+  let failure: "email_taken" | "invite_failed" | null = null;
 
   try {
     const result = await createUserInvitation({
@@ -66,29 +79,28 @@ export async function createUserInvitationAction(formData: FormData) {
       invitedByUserId: adminUser?.id ?? "",
     });
 
-    if (!result.ok) {
-      throw new Error(
-        "Der findes allerede en bruger med den e-mail.",
-      );
+    if (result.ok) {
+      await recordAuditEvent({
+        userId: adminUser?.id ?? null,
+        action: "admin.user_invited",
+        entityType: "UserInvitation",
+        entityId: result.invitation.id,
+        metadata: {
+          email,
+          role,
+          locale,
+        },
+      });
+    } else {
+      failure = "email_taken";
     }
-
-    await recordAuditEvent({
-      userId: adminUser?.id ?? null,
-      action: "admin.user_invited",
-      entityType: "UserInvitation",
-      entityId: result.invitation.id,
-      metadata: {
-        email,
-        role,
-        locale,
-      },
-    });
   } catch (error) {
-    const params = buildParams({
-      query,
-      page,
-      error: error instanceof Error ? error.message : "Kunne ikke sende invitation.",
-    });
+    console.error("Failed to send user invitation.", error);
+    failure = "invite_failed";
+  }
+
+  if (failure) {
+    const params = buildParams({ query, page, error: failure });
     redirect(`/${pageLocaleValue}/admin/users?${params.toString()}`);
   }
 
@@ -101,6 +113,75 @@ export async function createUserInvitationAction(formData: FormData) {
     created: true,
   });
   redirect(`/${pageLocaleValue}/admin/users?${params.toString()}`);
+}
+
+export async function revokeUserInvitationAction(formData: FormData) {
+  await requireSuperAdminAuth();
+
+  const adminUser = await getCurrentSuperAdminUser();
+  const pageLocale = parseLocaleValue(formData.get("pageLocale"));
+  const invitationId = parseOptionalString(formData.get("invitationId")) ?? "";
+  const query = parseOptionalString(formData.get("query")) ?? "";
+  const page = parseOptionalString(formData.get("page")) ?? "1";
+  const result = isRecordId(invitationId) ? await revokeUserInvitation(invitationId) : { ok: false as const };
+
+  if (result.ok) {
+    await recordAuditEvent({
+      userId: adminUser?.id ?? null,
+      action: "admin.invitation_revoked",
+      entityType: "UserInvitation",
+      entityId: result.invitation.id,
+      metadata: { email: result.invitation.email, role: result.invitation.role },
+    });
+    revalidatePath(`/${pageLocale}/admin/users`);
+  }
+
+  const params = buildParams({ query, page, ...(result.ok ? { revoked: true } : { error: "revoke_failed" }) });
+  redirect(`/${pageLocale}/admin/users?${params.toString()}`);
+}
+
+export async function transferSuperAdminAction(formData: FormData) {
+  await requireSuperAdminAuth();
+
+  const adminUser = await getCurrentSuperAdminUser();
+  const pageLocale = parseLocaleValue(formData.get("pageLocale"));
+  const targetUserId = parseOptionalString(formData.get("targetUserId")) ?? "";
+  const failurePath = (code: string) =>
+    `/${pageLocale}/admin/users?${buildParams({ query: "", page: "1", error: code }).toString()}`;
+
+  if (!adminUser || formData.get("confirmTransfer") !== "yes") {
+    redirect(failurePath("transfer_unconfirmed"));
+  }
+
+  const result = isRecordId(targetUserId)
+    ? await transferSuperAdmin({
+        actorUserId: adminUser.id,
+        targetUserId,
+        password: parseOptionalString(formData.get("transferPassword")) ?? "",
+      })
+    : { ok: false as const, reason: "ineligible" as const };
+
+  if (!result.ok) {
+    if (result.reason !== "ineligible") {
+      await recordSecurityEvent({
+        action: result.reason === "throttled" ? "auth_throttled" : "auth_failure",
+        userId: adminUser.id,
+        entityType: "User",
+        metadata: { flow: "superadmin_transfer" },
+      });
+    }
+
+    redirect(failurePath(`transfer_${result.reason}`));
+  }
+
+  await recordAuditEvent({
+    userId: adminUser.id,
+    action: "admin.superadmin_transferred",
+    entityType: "User",
+    entityId: targetUserId,
+  });
+  // The former superadmin's session is no longer valid.
+  await signOut({ redirectTo: `/${pageLocale}/login?superadminTransferred=1` });
 }
 
 export async function updateUserRoleAction(formData: FormData) {
@@ -149,11 +230,8 @@ export async function updateUserRoleAction(formData: FormData) {
       });
     }
   } catch (error) {
-    const params = buildParams({
-      query,
-      page,
-      error: error instanceof Error ? error.message : "Unable to update user role.",
-    });
+    console.error("Failed to update user role.", error);
+    const params = buildParams({ query, page, error: "role_failed" });
     redirect(`/${pageLocaleValue}/admin/users?${params.toString()}`);
   }
 
@@ -214,11 +292,8 @@ export async function updateUserActiveStateAction(formData: FormData) {
       });
     }
   } catch (error) {
-    const params = buildParams({
-      query,
-      page,
-      error: error instanceof Error ? error.message : "Unable to update user status.",
-    });
+    console.error("Failed to update user status.", error);
+    const params = buildParams({ query, page, error: "status_failed" });
     redirect(`/${pageLocaleValue}/admin/users?${params.toString()}`);
   }
 

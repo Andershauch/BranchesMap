@@ -74,6 +74,7 @@ export type Dictionary = {
   };
   menu: {
     menu: string;
+    account: string;
     close: string;
     home: string;
     follows: string;

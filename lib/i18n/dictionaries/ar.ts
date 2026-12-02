@@ -88,6 +88,7 @@ export const arDictionary: Dictionary = {
     close: "إغلاق القائمة",
     home: "الخريطة",
     follows: "المتابعات",
+    account: "حسابي",
     admin: "مسؤول",
     login: "تسجيل الدخول",
     register: "إنشاء حساب",

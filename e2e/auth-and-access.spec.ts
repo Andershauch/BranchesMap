@@ -73,6 +73,92 @@ test("a superadmin can open user management", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Admin: brugere" })).toBeVisible();
 });
 
+test("a superadmin can revoke a pending invitation", async ({ page }) => {
+  await signIn(page, "superadmin@e2e.branchesmap.test");
+  await page.goto("/da/admin/users");
+  await page.waitForLoadState("networkidle");
+  const revoke = page.getByRole("button", { name: "Tilbagekald: revocable-invite@e2e.branchesmap.test" });
+  await revoke.click();
+  await expect(page.getByText("Invitationen er tilbagekaldt.")).toBeVisible();
+  await expect(revoke).toHaveCount(0);
+
+  await page.goto("/da/invite/e2e-revocable-invite-token-2026");
+  await expect(page.getByText(/Invitationen er ugyldig/)).toBeVisible();
+});
+
+test("a member can change the password while signed in", async ({ page }) => {
+  const email = "account-change@e2e.branchesmap.test";
+  const newPassword = "Changed-account-password-2026";
+  await signIn(page, email);
+  await page.goto("/da/account");
+  await page.waitForLoadState("networkidle");
+  await page.locator('input[name="currentPassword"]').fill("not-the-current-password");
+  await page.locator('input[name="newPassword"]').fill(newPassword);
+  await page.getByRole("button", { name: "Skift adgangskode" }).click();
+  await expect(page.locator("main p[role='alert']")).toContainText("Den nuværende adgangskode er forkert");
+
+  await page.waitForLoadState("networkidle");
+  await page.locator('input[name="currentPassword"]').fill(password);
+  await page.locator('input[name="newPassword"]').fill(newPassword);
+  await page.getByRole("button", { name: "Skift adgangskode" }).click();
+  await expect(page).toHaveURL(/\/da\/login\?passwordReset=1$/);
+
+  await page.goto("/da/account");
+  await expect(page).toHaveURL(/\/da\/login/);
+  await page.waitForLoadState("networkidle");
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill(newPassword);
+  await page.getByRole("button", { name: "Log ind" }).click();
+  await expect(page).toHaveURL(/\/da\/account$/);
+});
+
+test("a member can delete their own account", async ({ page }) => {
+  const email = "self-delete@e2e.branchesmap.test";
+  await signIn(page, email);
+  await page.goto("/da/account");
+  await page.waitForLoadState("networkidle");
+  await page.locator('input[name="deletePassword"]').fill(password);
+  await page.locator('input[name="confirmDeletion"]').check();
+  await page.getByRole("button", { name: "Slet min konto permanent" }).click();
+  await expect(page).toHaveURL(/\/da\/login\?accountDeleted=1$/);
+  await expect(page.getByRole("status")).toContainText("Din konto er slettet");
+
+  await page.waitForLoadState("networkidle");
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill(password);
+  await page.getByRole("button", { name: "Log ind" }).click();
+  await expect(page).toHaveURL(/\/da\/login\?error=invalid_credentials/);
+});
+
+test("the superadmin role can be transferred and handed back", async ({ page, context }) => {
+  async function transferTo(targetEmail: string) {
+    await page.goto("/da/admin/users");
+    await page.waitForLoadState("networkidle");
+    const select = page.locator('select[name="targetUserId"]');
+    const value = await select.locator("option", { hasText: targetEmail }).first().getAttribute("value");
+    await select.selectOption(value!);
+    await page.locator('input[name="transferPassword"]').fill(password);
+    await page.locator('input[name="confirmTransfer"]').check();
+    await page.getByRole("button", { name: "Overdrag rollen" }).click();
+    await expect(page).toHaveURL(/\/da\/login\?superadminTransferred=1$/);
+  }
+  async function signInToAdmin(email: string) {
+    await context.clearCookies();
+    await signIn(page, email);
+  }
+
+  await signInToAdmin("superadmin@e2e.branchesmap.test");
+  await transferTo("E2E Admin (admin@e2e.branchesmap.test)");
+  await signInToAdmin("superadmin@e2e.branchesmap.test");
+  await page.goto("/da/admin/users");
+  await expect(page).toHaveURL(/\/da\/admin$/);
+
+  // Handing it back leaves the fixtures as they were for other tests.
+  await signInToAdmin("admin@e2e.branchesmap.test");
+  // "superadmin@" also ends in "admin@", so match the name that precedes the address.
+  await transferTo("E2E Superadmin");
+});
+
 test("an invited admin can accept the invitation only once", async ({ page }) => {
   await page.goto("/da/invite/e2e-invite-token-2026");
   await page.waitForLoadState("networkidle");

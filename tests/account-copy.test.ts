@@ -8,6 +8,8 @@ test("account recovery copy covers every supported locale", () => {
   for (const locale of locales) {
     const copy = getAccountCopy(locale);
     const strings = [
+      ...Object.values(copy.account),
+      ...Object.values(copy.invite),
       ...Object.values(copy.verifyEmail),
       ...Object.values(copy.confirmEmail),
       ...Object.values(copy.forgotPassword),

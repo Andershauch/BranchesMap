@@ -10,6 +10,7 @@ export const kioskCookieMaxAgeSeconds = 60 * 60 * 24 * 365;
 
 const sessionCookiePattern = /^(__Secure-)?authjs\.session-token(\.\d+)?$/;
 const accountSections = new Set([
+  "account",
   "admin",
   "follows",
   "forgot-password",

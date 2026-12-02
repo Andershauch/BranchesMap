@@ -52,7 +52,7 @@ function getKioskTravelCopy(locale: AppLocale) {
   if (locale === "da") {
     return {
       prefix: "Beregnet rejsetid i bil herfra:",
-      note: "Fast V1-estimat fra receptionens placering til kommuneomraadet.",
+      note: "Fast V1-estimat fra receptionens placering til kommuneområdet.",
       and: "og",
     };
   }
