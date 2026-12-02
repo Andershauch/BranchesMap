@@ -1,12 +1,11 @@
+import { defaultStartMunicipalitySlug } from "@/lib/home-start";
 import { municipalityTravelDestinations } from "@/lib/geo/municipality-centers";
 
 export type KioskTravelOrigin = {
   latitude: number;
   longitude: number;
-  source: "env" | "default-naestved-center";
+  source: "env" | "start-municipality-center";
 };
-
-const fallbackOrigin = municipalityTravelDestinations.get("naestved");
 
 function parseCoordinate(value: string | undefined) {
   if (!value) {
@@ -17,7 +16,11 @@ function parseCoordinate(value: string | undefined) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-export function getKioskTravelOrigin(): KioskTravelOrigin | null {
+/**
+ * Travel time is measured from the coordinates in the environment, or else from
+ * the centre of the municipality the screen starts on.
+ */
+export function getKioskTravelOrigin(startSlug: string | null = null): KioskTravelOrigin | null {
   const latitude = parseCoordinate(process.env.KIOSK_TRAVEL_ORIGIN_LATITUDE);
   const longitude = parseCoordinate(process.env.KIOSK_TRAVEL_ORIGIN_LONGITUDE);
 
@@ -29,6 +32,10 @@ export function getKioskTravelOrigin(): KioskTravelOrigin | null {
     };
   }
 
+  const fallbackOrigin =
+    (startSlug ? municipalityTravelDestinations.get(startSlug) : undefined) ??
+    municipalityTravelDestinations.get(defaultStartMunicipalitySlug);
+
   if (!fallbackOrigin) {
     return null;
   }
@@ -36,6 +43,6 @@ export function getKioskTravelOrigin(): KioskTravelOrigin | null {
   return {
     latitude: fallbackOrigin.latitude,
     longitude: fallbackOrigin.longitude,
-    source: "default-naestved-center",
+    source: "start-municipality-center",
   };
 }

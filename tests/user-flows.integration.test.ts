@@ -361,6 +361,16 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
   assert.equal(await superadminCount(), 1);
   await prisma.rateLimitBucket.deleteMany({ where: { key: { startsWith: "auth-superadmin-transfer:" } } });
 
+  // The starting municipality is stored once and can be changed.
+  const { getStartMunicipalitySlug, saveStartMunicipalitySlug } = await import("@/lib/server/app-settings");
+  await prisma.appSetting.deleteMany({ where: { key: "start_municipality" } });
+  assert.equal(await getStartMunicipalitySlug(), null, "unset until an administrator chooses");
+  await saveStartMunicipalitySlug("koge");
+  await saveStartMunicipalitySlug("soro");
+  assert.equal((await prisma.appSetting.findUniqueOrThrow({ where: { key: "start_municipality" } })).value, "soro");
+  assert.equal(await prisma.appSetting.count({ where: { key: "start_municipality" } }), 1);
+  await prisma.appSetting.deleteMany({ where: { key: "start_municipality" } });
+
   // The import status follows the last completed run, not the last attempt.
   const { getJobindsatsImportStatus } = await import("@/lib/server/import-status");
   const statusNow = new Date("2026-12-02T12:00:00.000Z");

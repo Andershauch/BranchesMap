@@ -21,7 +21,7 @@ Kiosk-ruten bruger nu et særskilt web app manifest:
 Når forsiden åbnes med `?kiosk=1`, peger siden på kiosk-manifestet, som bruger:
 
 - `display: "fullscreen"`
-- `start_url: "/da?kiosk=1"`
+- `start_url: "/da?kiosk=1"` (eller `"/da?kiosk=1&focus=<slug>"`, hvis skærmen er åbnet med `?focus=`)
 
 Det betyder, at en installeret kiosk-variant kan starte direkte i fullscreen-lignende app-tilstand uden at ændre den normale installerede mobiloplevelse.
 

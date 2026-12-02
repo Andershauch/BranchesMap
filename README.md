@@ -40,6 +40,12 @@ Reception/kiosk-entrypoint er den samme rute med eksplicit kiosk-flag:
 
 Det er bevidst, så kiosk-specifik adfærd ikke påvirker normal mobil- eller desktopbrug.
 
+### Startkommune
+
+Kortet åbner på en startkommune, som en administrator vælger under **Admin → Kortstyring → Startkommune**. Indtil der er valgt en, er det Næstved. Valget styrer startvisning og zoom, nulstil-knappen og kioskens rejsetid (medmindre `KIOSK_TRAVEL_ORIGIN_LATITUDE` og `KIOSK_TRAVEL_ORIGIN_LONGITUDE` er sat).
+
+En enkelt skærm kan få en anden start med `?focus=` og kommunens slug, for eksempel `/da?kiosk=1&focus=koge`. Linket vinder over administratorens valg, og den installerede kiosk-app husker det.
+
 ## Miljøvariabler
 
 V1 kræver, at runtime-konfigurationen er eksplicit og ens på tværs af drift og QA.

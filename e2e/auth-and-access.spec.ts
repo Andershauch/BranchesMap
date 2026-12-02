@@ -159,6 +159,31 @@ test("the superadmin role can be transferred and handed back", async ({ page, co
   await transferTo("E2E Superadmin");
 });
 
+test("an administrator can choose the municipality the map starts on", async ({ page }) => {
+  await signIn(page, "admin@e2e.branchesmap.test");
+  await page.goto("/da/admin/home-map");
+  await page.waitForLoadState("networkidle");
+
+  try {
+    await page.locator('select[name="startSlug"]').selectOption("koge");
+    await page.getByRole("button", { name: "Gem startkommune" }).click();
+    await expect(page.getByRole("status")).toContainText("Startkommunen er gemt");
+
+    await page.goto("/da");
+    await expect(page.locator("h2", { hasText: "Køge" }).first()).toBeVisible();
+
+    // A link overrides the setting for one screen.
+    await page.goto("/da?focus=soro");
+    await expect(page.locator("h2", { hasText: "Sorø" }).first()).toBeVisible();
+  } finally {
+    await page.goto("/da/admin/home-map");
+    await page.waitForLoadState("networkidle");
+    await page.locator('select[name="startSlug"]').selectOption("naestved");
+    await page.getByRole("button", { name: "Gem startkommune" }).click();
+    await expect(page.getByRole("status")).toContainText("Startkommunen er gemt");
+  }
+});
+
 test("an invited admin can accept the invitation only once", async ({ page }) => {
   await page.goto("/da/invite/e2e-invite-token-2026");
   await page.waitForLoadState("networkidle");
