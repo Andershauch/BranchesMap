@@ -44,6 +44,8 @@ Det er bevidst, så kiosk-specifik adfærd ikke påvirker normal mobil- eller de
 
 Kortet åbner på en startkommune, som en administrator vælger under **Admin → Kortstyring → Startkommune**. Indtil der er valgt en, er det Næstved. Valget styrer startvisning og zoom, nulstil-knappen og kioskens rejsetid (medmindre `KIOSK_TRAVEL_ORIGIN_LATITUDE` og `KIOSK_TRAVEL_ORIGIN_LONGITUDE` er sat).
 
+Centreringen bruger kun kommunens store dele, så små øer (for eksempel Hesselø for Halsnæs) ikke trækker midten ud over havet. Vil man selv bestemme udsnittet, flytter og zoomer man kortet på forsiden som administrator og trykker **Gem som startvisning**. Visningen gemmes og bruges af alle skærme, også kiosken, og kan nulstilles under Kortstyring. Zoomen gemmes i forhold til skærmtypen, så telefon og stor skærm får hver deres passende udsnit.
+
 En enkelt skærm kan få en anden start med `?focus=` og kommunens slug, for eksempel `/da?kiosk=1&focus=koge`. Linket vinder over administratorens valg, og den installerede kiosk-app husker det.
 
 ## Miljøvariabler

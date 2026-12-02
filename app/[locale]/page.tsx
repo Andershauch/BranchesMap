@@ -8,7 +8,8 @@ import { getMunicipalitySummaries } from "@/lib/data/municipalities";
 import { resolveStartSlug } from "@/lib/home-start";
 import { isValidLocale, locales, type AppLocale } from "@/lib/i18n/config";
 import { getRuntimeDictionary } from "@/lib/i18n/runtime-dictionaries";
-import { getStartMunicipalitySlug } from "@/lib/server/app-settings";
+import { getStartMunicipalitySlug, getStartView } from "@/lib/server/app-settings";
+import { getCurrentAdminUser } from "@/lib/server/auth";
 import { getTrustedAppBaseUrl } from "@/lib/server/request-origin";
 import { resolveKioskMode } from "@/lib/kiosk-mode";
 import { isKioskDevice } from "@/lib/server/kiosk-device";
@@ -54,11 +55,12 @@ export default async function LocalizedHomePage({ params, searchParams }: Locali
     notFound();
   }
 
-  const [municipalities, dictionary, search, configuredStartSlug] = await Promise.all([
+  const [municipalities, dictionary, search, configuredStartSlug, savedStartView] = await Promise.all([
     getMunicipalitySummaries(),
     getRuntimeDictionary(locale as AppLocale),
     searchParams,
     getStartMunicipalitySlug(),
+    getStartView(),
   ]);
   const requestedFocusSlug = getStringParam(search.focus);
   const kioskModeEnabled = resolveKioskMode(getStringParam(search.kiosk), await isKioskDevice());
@@ -68,6 +70,14 @@ export default async function LocalizedHomePage({ params, searchParams }: Locali
     available: municipalities.map((municipality) => municipality.slug),
   });
   const kioskTravelOrigin = kioskModeEnabled ? getKioskTravelOrigin(initialFocusedSlug) : null;
+  // Saving a view only makes sense on the real starting municipality, not on a screen opened with ?focus= elsewhere.
+  const configuredStartResolved = resolveStartSlug({
+    requested: null,
+    configured: configuredStartSlug,
+    available: municipalities.map((municipality) => municipality.slug),
+  });
+  const canEditStartView =
+    !kioskModeEnabled && initialFocusedSlug === configuredStartResolved && Boolean(await getCurrentAdminUser());
   const appBaseUrl = getTrustedAppBaseUrl();
   const handoffUrl = new URL(`/${locale}`, appBaseUrl);
   const handoffQrDataUrl = kioskModeEnabled
@@ -85,6 +95,8 @@ export default async function LocalizedHomePage({ params, searchParams }: Locali
         locale={locale as AppLocale}
         ariaLabel={dictionary.home.mapAriaLabel}
         initialFocusedSlug={initialFocusedSlug}
+        startView={savedStartView && savedStartView.slug === initialFocusedSlug ? savedStartView : null}
+        canEditStartView={canEditStartView}
         kioskModeEnabled={kioskModeEnabled}
         kioskTravelOrigin={kioskTravelOrigin}
         handoffUrl={handoffUrl.toString()}
