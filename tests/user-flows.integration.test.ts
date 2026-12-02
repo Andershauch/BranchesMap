@@ -15,6 +15,10 @@ const fixtureEmails = [
   `pending-${fixture}@example.test`,
   `account-${fixture}@example.test`,
   `revoked-${fixture}@example.test`,
+  `stale-${fixture}@example.test`,
+  `recent-${fixture}@example.test`,
+  `waiting-${fixture}@example.test`,
+  `old-admin-${fixture}@example.test`,
 ];
 
 function assertSafeIntegrationDatabase() {
@@ -410,15 +414,32 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
   await prisma.userInvitation.createMany({
     data: [invite("stale", 31), invite("recently-expired", 29), invite("accepted", 31, daysBefore(32))],
   });
+  const [staleEmail, recentEmail, waitingEmail, oldAdminEmail] = fixtureEmails.slice(10);
+  assert.ok(staleEmail && recentEmail && waitingEmail && oldAdminEmail);
+  const unconfirmed = (email: string, createdDaysAgo: number, role: "user" | "admin" = "user") =>
+    prisma.user.create({ data: { email, role, createdAt: daysBefore(createdDaysAgo) } });
+  const stale = await unconfirmed(staleEmail, 31);
+  await unconfirmed(recentEmail, 29);
+  const waiting = await unconfirmed(waitingEmail, 40);
+  await unconfirmed(oldAdminEmail, 40, "admin");
+  await prisma.userActionToken.create({
+    data: { userId: waiting.id, purpose: "email_verification", tokenHash: `waiting-${fixture}`, expiresAt: new Date(retentionNow.getTime() + 60 * 60 * 1000) },
+  });
+  await prisma.auditEvent.create({ data: { action: `security.stale-${fixture}`, entityType: "User", metadata: { email: staleEmail } } });
+  const unconfirmedLeft = () => prisma.user.count({ where: { email: { in: [staleEmail, recentEmail, waitingEmail, oldAdminEmail] } } });
   const remaining = async () => ({
     logs: await prisma.auditEvent.count({ where: { id: { in: [oldLog.id, recentLog.id] } } }),
     buckets: await prisma.rateLimitBucket.count({ where: { key: { in: bucketKeys } } }),
     invitations: await prisma.userInvitation.count({ where: { email: pendingEmail } }),
   });
 
-  await pruneExpiredData({ now: retentionNow, dryRun: true });
+  assert.equal((await pruneExpiredData({ now: retentionNow, dryRun: true })).unconfirmedAccounts, 1);
+  assert.equal(await unconfirmedLeft(), 4, "a dry run deletes no accounts");
   assert.deepEqual(await remaining(), { logs: 2, buckets: 2, invitations: 3 }, "a dry run deletes nothing");
-  await pruneExpiredData({ now: retentionNow, auditRetentionDays: 365 });
+  assert.equal((await pruneExpiredData({ now: retentionNow, auditRetentionDays: 365 })).unconfirmedAccounts, 1);
+  assert.equal(await prisma.user.count({ where: { id: stale.id } }), 0, "an account unconfirmed for over 30 days is deleted");
+  assert.equal(await unconfirmedLeft(), 3, "recent, waiting for a valid link, and admin accounts are kept");
+  assert.equal(await prisma.auditEvent.count({ where: { action: `security.stale-${fixture}`, metadata: { path: ["email"], equals: staleEmail } } }), 0, "the log is cleaned like any deletion");
   assert.deepEqual(await remaining(), { logs: 2, buckets: 1, invitations: 2 }, "an incident keeps old logs");
   await pruneExpiredData({ now: retentionNow });
   assert.deepEqual(await remaining(), { logs: 1, buckets: 1, invitations: 2 });

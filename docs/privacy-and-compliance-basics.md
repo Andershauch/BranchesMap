@@ -104,7 +104,7 @@ Current operational deletion handling:
 The following still remain outside the current V1 baseline:
 
 - formal legal-basis mapping per data category
-- retention rules for accounts that are never confirmed or no longer used
+- a retention rule for confirmed accounts that are no longer used
 - formal privacy notice inside the product UI flow
 - supplier/data-processor review pack
 - incident response governance beyond engineering notes

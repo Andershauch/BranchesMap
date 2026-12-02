@@ -53,6 +53,7 @@ We store account and usage data to:
 For V1:
 
 - account data is kept until you ask for deletion or support initiates an approved deletion
+- an account whose email address you never confirm is deleted automatically after 30 days
 - follows and saved searches are deleted when your account is deleted
 - security and audit events are normally kept for 180 days, and up to 365 days while an incident is investigated
 - counters used to limit repeated attempts can contain your email address and IP address; they are deleted by a daily cleanup after their time window closes
