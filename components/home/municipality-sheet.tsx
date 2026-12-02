@@ -8,6 +8,7 @@ import { MunicipalityTravelEstimate } from "@/components/home/municipality-trave
 import type { MunicipalitySummary } from "@/lib/data/municipalities";
 import type { TravelDestination } from "@/lib/geo/municipality-centers";
 import { isRtlLocale, type AppLocale } from "@/lib/i18n/config";
+import { getIndustryLabel } from "@/lib/i18n/format";
 import { buildJobnetIndustrySearchUrl } from "@/lib/municipality-presentation";
 
 type SheetMode = "closed" | "preview" | "expanded";
@@ -147,7 +148,7 @@ export function MunicipalitySheet({
                     {industry.icon}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-center">
-                    <span dir="auto">{industry.name}</span>
+                    <span dir="auto">{getIndustryLabel(dictionary, industry.code, industry.name)}</span>
                   </span>
                 </a>
               ))}
@@ -343,7 +344,7 @@ export function MunicipalitySheet({
                         isExpanded ? "max-w-[4.6rem]" : "max-w-[4.2rem]"
                       }`}
                     >
-                      <span dir="auto">{industry.name}</span>
+                      <span dir="auto">{getIndustryLabel(dictionary, industry.code, industry.name)}</span>
                     </span>
                   </a>
                 ))}
