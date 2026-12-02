@@ -184,6 +184,43 @@ test("an administrator can choose the municipality the map starts on", async ({ 
   }
 });
 
+test("a visitor can follow a municipality without an account, and the list lives in the browser", async ({ page }) => {
+  await page.goto("/da/kommuner/naestved");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Følg kommune" }).click();
+  await expect(page.getByRole("button", { name: "Følger" })).toBeDisabled();
+
+  await page.goto("/da/follows");
+  await expect(page.getByRole("heading", { name: /Næstved/i })).toBeVisible();
+  await expect(page.getByText("Ny opdatering", { exact: true })).toHaveCount(0);
+
+  // The server has no say in it: pretend the data changed since the visitor last looked.
+  await page.evaluate(() => {
+    const key = "jobvej:follows:v1";
+    const stored = JSON.parse(window.localStorage.getItem(key) ?? "{}");
+    stored.follows[0].seenVersion = "0000000000000000";
+    window.localStorage.setItem(key, JSON.stringify(stored));
+    window.dispatchEvent(new Event("jobvej:follows-changed"));
+  });
+  await expect(page.getByText("Ny opdatering", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Markér som set" }).click();
+  await expect(page.getByText("Ny opdatering", { exact: true })).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /Næstved/i })).toBeVisible();
+
+  await page.getByRole("button", { name: "Stop med at følge" }).click();
+  await expect(page.getByText("Du følger ikke noget endnu")).toBeVisible();
+
+  await page.goto("/da/kommuner/naestved");
+  await page.getByRole("button", { name: "Følg kommune" }).click();
+  await page.goto("/da/follows");
+  await page.getByRole("button", { name: "Ryd alle mine data på denne enhed" }).click();
+  await expect(page.getByText("Dine data er ryddet.")).toBeVisible();
+  await expect(page.getByText("Du følger ikke noget endnu")).toBeVisible();
+  expect(await page.evaluate(() => window.localStorage.getItem("jobvej:follows:v1"))).toBeNull();
+});
+
 test("an administrator can save the current map view as the start view", async ({ page }) => {
   const saveButton = page.getByRole("button", { name: "Gem som startvisning" });
 
@@ -257,7 +294,7 @@ test("a kiosk signs out an existing session and offers no sign-in", async ({ pag
   await expect(page).toHaveURL(/\/da\?kiosk=1$/);
 
   // Releasing the device does not bring the old session back.
-  await page.goto("/da/follows?kiosk=0");
+  await page.goto("/da/admin?kiosk=0");
   await expect(page).toHaveURL(/\/da\/login/);
 });
 

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MunicipalitySheet } from "@/components/home/municipality-sheet";
 import { SjaellandMunicipalityMap } from "@/components/maps/sjaelland-municipality-map";
 import type { MunicipalitySummary } from "@/lib/data/municipalities";
+import { useLocalFollows } from "@/lib/client/use-local-follows";
 import { municipalityTravelDestinations } from "@/lib/geo/municipality-centers";
 import type { StartView } from "@/lib/home-start";
 import type { AppLocale } from "@/lib/i18n/config";
@@ -99,8 +100,10 @@ export function HomeMapExplorer({
   const [mapFocusToken, setMapFocusToken] = useState(0);
   const [isKioskIdleMode, setKioskIdleMode] = useState(false);
   const [kioskAttractIndex, setKioskAttractIndex] = useState(0);
-  const [followedMunicipalitySlugs, setFollowedMunicipalitySlugs] = useState<string[]>([]);
-  const [updatedMunicipalitySlugs, setUpdatedMunicipalitySlugs] = useState<string[]>([]);
+  // Followed municipalities live in this browser only. A shared kiosk screen never shows or keeps them.
+  const localFollows = useLocalFollows();
+  const followedMunicipalitySlugs = kioskModeEnabled ? [] : localFollows.followedSlugs;
+  const updatedMunicipalitySlugs = kioskModeEnabled ? [] : localFollows.updatedSlugs;
   const closeTimeoutRef = useRef<number | null>(null);
   const idleTimerRef = useRef<number | null>(null);
   const attractTimerRef = useRef<number | null>(null);
@@ -173,48 +176,6 @@ export function HomeMapExplorer({
     return () => {
       clearCloseTimeout();
       clearIdleTimers();
-    };
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadHomeState() {
-      try {
-        const response = await fetch("/api/home-state", {
-          method: "GET",
-          credentials: "same-origin",
-          cache: "no-store",
-          signal: controller.signal,
-        });
-
-        if (!response.ok) {
-          return;
-        }
-
-        const payload = (await response.json()) as {
-          ok?: boolean;
-          followedMunicipalitySlugs?: string[];
-          updatedMunicipalitySlugs?: string[];
-        };
-
-        if (!payload.ok) {
-          return;
-        }
-
-        setFollowedMunicipalitySlugs(payload.followedMunicipalitySlugs ?? []);
-        setUpdatedMunicipalitySlugs(payload.updatedMunicipalitySlugs ?? []);
-      } catch (error) {
-        if ((error as Error).name === "AbortError") {
-          return;
-        }
-      }
-    }
-
-    loadHomeState();
-
-    return () => {
-      controller.abort();
     };
   }, []);
 
@@ -410,6 +371,7 @@ export function HomeMapExplorer({
             !effectiveKioskIdleMode &&
             followedMunicipalitySlugs.includes(detailsMunicipality.slug)
           }
+          onFollow={() => localFollows.follow(detailsMunicipality.slug)}
           kioskTravelOrigin={kioskModeActive ? kioskTravelOrigin : null}
           travelDestination={municipalityTravelDestinations.get(detailsMunicipality.slug) ?? null}
           mode={sheetMode === "expanded" ? "expanded" : sheetMode === "preview" ? "preview" : "closed"}

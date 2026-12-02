@@ -44,7 +44,7 @@ test("reads the kiosk mark from a cookie header", () => {
 });
 
 test("blocks account pages and APIs but not the public map", () => {
-  for (const path of ["/da/login", "/da/account", "/en/register", "/da/follows", "/da/admin/users", "/da/invite/abc", "/api/auth/callback/credentials", "/api/follows"]) {
+  for (const path of ["/da/login", "/da/account", "/en/register", "/da/follows", "/da/admin/users", "/da/invite/abc", "/api/auth/callback/credentials"]) {
     assert.equal(isBlockedOnKiosk(path), true, path);
   }
   for (const path of ["/da", "/da/kommuner/naestved", "/api/jobs", "/api/home-state"]) {

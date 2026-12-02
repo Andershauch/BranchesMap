@@ -25,6 +25,7 @@ export function MunicipalitySheet({
   locale,
   municipality,
   isFollowing,
+  onFollow,
   kioskMode = false,
   kioskTravelOrigin = null,
   travelDestination,
@@ -36,6 +37,7 @@ export function MunicipalitySheet({
   locale: AppLocale;
   municipality: MunicipalitySummary;
   isFollowing: boolean;
+  onFollow: () => void;
   kioskMode?: boolean;
   kioskTravelOrigin?: { latitude: number; longitude: number } | null;
   travelDestination: TravelDestination | null;
@@ -170,23 +172,18 @@ export function MunicipalitySheet({
         </Link>
       ) : null}
 
-      <form action="/api/follows" method="post">
-        <input type="hidden" name="locale" value={locale} />
-        <input type="hidden" name="intent" value="follow-municipality" />
-        <input type="hidden" name="municipalitySlug" value={municipality.slug} />
-        <input type="hidden" name="returnTo" value={`/${locale}?focus=${municipality.slug}`} />
-        <button
-          type="submit"
-          disabled={isFollowing}
-          className={`inline-flex min-h-10 w-full items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold shadow-[0_14px_24px_rgba(15,23,42,0.16)] transition ${
-            isFollowing
-              ? "cursor-default bg-slate-200 text-slate-700 shadow-none"
-              : "bg-slate-950 text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] focus-visible:ring-offset-2"
-          }`}
-        >
-          {isFollowing ? copy.following : copy.follow}
-        </button>
-      </form>
+      <button
+        type="button"
+        onClick={onFollow}
+        disabled={isFollowing}
+        className={`inline-flex min-h-10 w-full items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold shadow-[0_14px_24px_rgba(15,23,42,0.16)] transition ${
+          isFollowing
+            ? "cursor-default bg-slate-200 text-slate-700 shadow-none"
+            : "bg-slate-950 text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] focus-visible:ring-offset-2"
+        }`}
+      >
+        {isFollowing ? copy.following : copy.follow}
+      </button>
     </div>
   );
 
