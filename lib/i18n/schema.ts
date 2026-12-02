@@ -55,6 +55,7 @@ export type Dictionary = {
     sheetProfileSummary: string;
     topIndustriesHeading: string;
     additionalIndustriesHeading: string;
+    dataPeriod: string;
     dataStatusImportedFull: string;
     dataStatusImportedTotalOnly: string;
     dataStatusFallback: string;

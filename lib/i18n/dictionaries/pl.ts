@@ -63,6 +63,7 @@ export const plDictionary: Dictionary = {
       "W {municipality} trzy branże z największą liczbą ofert pracy to {industries}. Otwórz gminę, aby uzyskać więcej szczegółów.",
     topIndustriesHeading: "{municipality} ma obecnie najwięcej ofert pracy w",
     additionalIndustriesHeading: "W {municipality} są obecnie również oferty pracy w tych branżach:",
+    dataPeriod: "Najnowsze dane Jobindsats dotyczą okresu: {period}.",
     dataStatusImportedFull:
       "Całkowita liczba ofert pracy i rozkład branż pochodzą teraz z codziennego importu Jobindsats. Konkretne karty ofert poniżej to nadal dane przyk?adowe, dopóki nie zostanie podłączony rzeczywisty kanał ofert.",
     dataStatusImportedTotalOnly:

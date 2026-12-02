@@ -357,6 +357,24 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
   assert.equal(await superadminCount(), 1);
   await prisma.rateLimitBucket.deleteMany({ where: { key: { startsWith: "auth-superadmin-transfer:" } } });
 
+  // The import status follows the last completed run, not the last attempt.
+  const { getJobindsatsImportStatus } = await import("@/lib/server/import-status");
+  const statusNow = new Date("2026-12-02T12:00:00.000Z");
+  const hoursBefore = (hours: number) => new Date(statusNow.getTime() - hours * 60 * 60 * 1000);
+  const importRuns = await prisma.$transaction([
+    prisma.importRun.create({ data: { source: "jobindsats", status: "completed", period: "2026M10", startedAt: hoursBefore(100), finishedAt: hoursBefore(99) } }),
+    prisma.importRun.create({ data: { source: "jobindsats", status: "failed", period: "2026M10", startedAt: hoursBefore(5), finishedAt: hoursBefore(5), errorMessage: "ci" } }),
+  ]);
+  const staleStatus = await getJobindsatsImportStatus({ now: statusNow });
+  assert.equal(staleStatus.freshness, "stale");
+  assert.equal(staleStatus.lastRunStatus, "failed");
+  assert.equal(staleStatus.lastCompletedAt?.getTime(), hoursBefore(99).getTime());
+  const recovered = await prisma.importRun.create({
+    data: { source: "jobindsats", status: "completed", period: "2026M10", startedAt: hoursBefore(2), finishedAt: hoursBefore(1) },
+  });
+  assert.equal((await getJobindsatsImportStatus({ now: statusNow })).freshness, "ok");
+  await prisma.importRun.deleteMany({ where: { id: { in: [...importRuns.map((run) => run.id), recovered.id] } } });
+
   const retentionNow = new Date("2026-10-02T12:00:00.000Z");
   const oldTokenHash = `old-${fixture}`;
   const freshTokenHash = `fresh-${fixture}`;

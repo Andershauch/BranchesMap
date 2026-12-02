@@ -63,6 +63,7 @@ export const enDictionary: Dictionary = {
       "In {municipality}, the three industries with the most jobs are {industries}. Open the municipality for more details.",
     topIndustriesHeading: "{municipality} currently has the most jobs within",
     additionalIndustriesHeading: "There are also jobs in {municipality} in these industries right now:",
+    dataPeriod: "The latest Jobindsats figures are for {period}.",
     dataStatusImportedFull:
       "Total job counts and industry distribution now come from the daily Jobindsats import. The concrete job cards below are still sample data until a real job feed is connected.",
     dataStatusImportedTotalOnly:

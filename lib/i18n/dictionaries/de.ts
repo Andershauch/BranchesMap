@@ -63,6 +63,7 @@ export const deDictionary: Dictionary = {
       "In {municipality} sind die drei Branchen mit den meisten Jobs {industries}. Öffne die Gemeinde für mehr Details.",
     topIndustriesHeading: "{municipality} hat derzeit die meisten Jobs in folgenden Bereichen:",
     additionalIndustriesHeading: "Es gibt derzeit auch Jobs in {municipality} in diesen Branchen:",
+    dataPeriod: "Die neuesten Jobindsats-Zahlen gelten für {period}.",
     dataStatusImportedFull:
       "Die Gesamtzahl der Jobs und die Branchenverteilung stammen nun aus dem täglichen Jobindsats-Import. Die konkreten Jobkarten unten sind noch Beispieldaten, bis ein realer Job-Feed verbunden ist.",
     dataStatusImportedTotalOnly:

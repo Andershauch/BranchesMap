@@ -63,6 +63,7 @@ export const arDictionary: Dictionary = {
       "في {municipality}، الصناعات الثلاث التي تضم أكبر عدد من الوظائف هي {industries}. افتح البلدية لمزيد من التفاصيل.",
     topIndustriesHeading: "{municipality} لديها حالياً معظم الوظائف في",
     additionalIndustriesHeading: "توجد أيضاً وظائف في {municipality} في هذه الصناعات الآن:",
+    dataPeriod: "أحدث أرقام Jobindsats تخص {period}.",
     dataStatusImportedFull:
       "إجمالي أعداد الوظائف وتوزيع الصناعة يأتي الآن من استيراد Jobindsats اليومي. بطاقات الوظائف الملموسة أدناه لا تزال بيانات beta حتى يتم توصيل موجز وظائف حقيقي.",
     dataStatusImportedTotalOnly:

@@ -8,6 +8,7 @@ import { getRuntimeDictionary } from "@/lib/i18n/runtime-dictionaries";
 import {
   buildJobnetIndustrySearchUrl,
   buildMunicipalityAdditionalIndustriesHeading,
+  buildMunicipalityDataPeriod,
   buildMunicipalityDataStatus,
   buildMunicipalityTopIndustriesHeading,
 } from "@/lib/municipality-presentation";
@@ -82,6 +83,7 @@ export default async function MunicipalityPage({ params, searchParams }: Municip
     ? dictionary.municipalityPage.following
     : dictionary.municipalityPage.followMunicipality;
   const followsLabel = dictionary.municipalityPage.viewFollowing;
+  const dataPeriodText = buildMunicipalityDataPeriod(activeLocale, municipality.dataPeriod, dictionary);
   const followedState = getStringParam(search.followed);
   const followStatusMessage =
     followedState === "created"
@@ -165,6 +167,7 @@ export default async function MunicipalityPage({ params, searchParams }: Municip
               <p className="mt-3 text-sm leading-6 sm:text-base">
                 {buildMunicipalityDataStatus(activeLocale, municipality.sources, dictionary)}
               </p>
+              {dataPeriodText ? <p className="mt-3 text-sm font-semibold leading-6">{dataPeriodText}</p> : null}
             </div>
           </div>
         </section>

@@ -1,4 +1,5 @@
 import type { AppLocale } from "@/lib/i18n/config";
+import { formatJobindsatsPeriod } from "@/lib/jobindsats-period";
 import { getDictionarySync } from "@/lib/i18n/dictionaries";
 import type { Dictionary } from "@/lib/i18n/schema";
 
@@ -76,6 +77,21 @@ export function buildMunicipalityAdditionalIndustriesHeading(
 ) {
   return replaceToken((dictionaryOverride ?? getDictionarySync(locale)).municipalityPage.additionalIndustriesHeading, {
     municipality: municipalityName,
+  });
+}
+
+/** The month the Jobindsats figures are for, or null when they are not from Jobindsats. */
+export function buildMunicipalityDataPeriod(
+  locale: AppLocale,
+  period: string | null,
+  dictionaryOverride?: Dictionary,
+) {
+  if (!period) {
+    return null;
+  }
+
+  return replaceToken((dictionaryOverride ?? getDictionarySync(locale)).municipalityPage.dataPeriod, {
+    period: formatJobindsatsPeriod(period, locale),
   });
 }
 

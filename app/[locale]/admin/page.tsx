@@ -4,11 +4,13 @@ import { notFound } from "next/navigation";
 
 import { AdminShell } from "@/components/admin/admin-shell";
 import { getMunicipalityHomeMapAdminRows } from "@/lib/data/municipalities";
-import { isValidLocale, type AppLocale } from "@/lib/i18n/config";
+import { intlLocaleMap, isValidLocale, type AppLocale } from "@/lib/i18n/config";
 import { getRuntimeDictionary } from "@/lib/i18n/runtime-dictionaries";
 import { requireAdminUser } from "@/lib/server/auth";
 import { listAppTextTranslations } from "@/lib/server/app-text-translations";
+import { formatJobindsatsPeriod } from "@/lib/jobindsats-period";
 import { listRecentSecurityAuditEvents } from "@/lib/server/audit";
+import { getJobindsatsImportStatus } from "@/lib/server/import-status";
 import { countUsersByRole } from "@/lib/server/users";
 
 export const dynamic = "force-dynamic";
@@ -47,6 +49,15 @@ function dashboardCopy(locale: AppLocale) {
       jobindsatsTitle: "Titeloversættelser",
       jobindsatsBody:
         "Vedligehold Jobindsats-titeloversættelser pr. sprog uden at røre versionsfilerne.",
+      importTitle: "Jobindsats-import",
+      importBody: "Det daglige job henter nye tal fra Jobindsats. Her kan du se, om det kører, og hvilken måned tallene gælder for.",
+      importLastRun: "Seneste vellykkede import",
+      importPeriod: "Tal for",
+      importNone: "Ingen",
+      importOpen: "Se kørsler",
+      importStale: "Jobindsats-importen har ikke kørt vellykket i over 3 døgn. Sidste vellykkede import: {when}. Kommunesiderne viser derfor ældre tal. Tjek kørslerne i GitHub Actions.",
+      importNever: "Der er aldrig kørt en vellykket Jobindsats-import. Kommunesiderne viser derfor ikke officielle tal. Tjek kørslerne i GitHub Actions.",
+      importLastFailed: "Det seneste forsøg mislykkedes.",
       open: "Åbn",
       totalUsers: "Brugere",
       admins: "Admins",
@@ -80,6 +91,15 @@ function dashboardCopy(locale: AppLocale) {
     jobindsatsTitle: "Title translations",
     jobindsatsBody:
       "Maintain Jobindsats title translations per language without editing versioned files.",
+    importTitle: "Jobindsats import",
+    importBody: "The daily job fetches new figures from Jobindsats. See whether it is running and which month the figures are for.",
+    importLastRun: "Last successful import",
+    importPeriod: "Figures for",
+    importNone: "None",
+    importOpen: "View runs",
+    importStale: "The Jobindsats import has not run successfully for more than 3 days. Last successful import: {when}. The municipality pages therefore show older figures. Check the runs in GitHub Actions.",
+    importNever: "No Jobindsats import has ever completed successfully, so the municipality pages show no official figures. Check the runs in GitHub Actions.",
+    importLastFailed: "The latest attempt failed.",
     open: "Open",
     totalUsers: "Users",
     admins: "Admins",
@@ -136,17 +156,31 @@ export default async function AdminDashboardPage({ params }: AdminDashboardPageP
   const currentUser = await requireAdminUser(loginPath);
   const displayName = currentUser.name?.trim() ? currentUser.name : currentUser.email;
 
-  const [municipalities, securityEvents, appTextOverview, appTextOverrides, usersOverview] =
+  const [municipalities, securityEvents, appTextOverview, appTextOverrides, usersOverview, importStatus] =
     await Promise.all([
       getMunicipalityHomeMapAdminRows(),
       listRecentSecurityAuditEvents(20),
       listAppTextTranslations({ locale: "da", page: 1, pageSize: 1 }),
       listAppTextTranslations({ locale: "da", page: 1, pageSize: 1, filter: "overridden" }),
       countUsersByRole(),
+      getJobindsatsImportStatus(),
     ]);
 
   const visibleCount = municipalities.filter((municipality) => municipality.homeMap.isPrimary).length;
   const attractCount = municipalities.filter((municipality) => municipality.homeMap.useInAttractMode).length;
+
+  const formatWhen = (date: Date) =>
+    new Intl.DateTimeFormat(intlLocaleMap[language], {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "Europe/Copenhagen",
+    }).format(date);
+  const importWarning =
+    importStatus.freshness === "never"
+      ? text.importNever
+      : importStatus.freshness === "stale" && importStatus.lastCompletedAt
+        ? text.importStale.replace("{when}", formatWhen(importStatus.lastCompletedAt))
+        : null;
 
   return (
     <AdminShell
@@ -157,6 +191,13 @@ export default async function AdminDashboardPage({ params }: AdminDashboardPageP
       displayName={displayName}
       copyOverride={shellText}
     >
+      {importWarning ? (
+        <div role="alert" className="rounded-[1.35rem] border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+          {importWarning}
+          {importStatus.lastRunStatus === "failed" ? ` ${text.importLastFailed}` : ""}
+        </div>
+      ) : null}
+
       <section className="grid gap-4 xl:grid-cols-2">
         <DashboardCard
           href={`/${locale}/admin/users`}
@@ -203,6 +244,24 @@ export default async function AdminDashboardPage({ params }: AdminDashboardPageP
           metrics={[
             { label: text.appTextTotal, value: String(appTextOverview.total) },
             { label: text.appTextOverrides, value: String(appTextOverrides.total) },
+          ]}
+        />
+
+        <DashboardCard
+          href="https://github.com/Andershauch/BranchesMap/actions/workflows/jobindsats-daily.yml"
+          eyebrow={text.importTitle}
+          title={text.importTitle}
+          body={text.importBody}
+          action={text.importOpen}
+          metrics={[
+            {
+              label: text.importLastRun,
+              value: importStatus.lastCompletedAt ? formatWhen(importStatus.lastCompletedAt) : text.importNone,
+            },
+            {
+              label: text.importPeriod,
+              value: importStatus.latestPeriod ? formatJobindsatsPeriod(importStatus.latestPeriod, language) : text.importNone,
+            },
           ]}
         />
 

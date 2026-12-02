@@ -63,6 +63,7 @@ export const faDictionary: Dictionary = {
       "در {municipality}، سه صنعتی که بیشترین شغل را دارند {industries} هستند. برای جزئیات بیشتر شهرداری را باز کنید.",
     topIndustriesHeading: "{municipality} در حال حاضر بیشترین شغل را در این زمینه‌ها دارد",
     additionalIndustriesHeading: "در حال حاضر در {municipality} در این صنایع نیز شغل وجود دارد:",
+    dataPeriod: "جدیدترین ارقام Jobindsats مربوط به {period} است.",
     dataStatusImportedFull:
       "تعداد کل مشاغل و توزیع صنایع اکنون از واردات روزانه Jobindsats تامین می‌شود. کارت‌های شغلی عینی زیر هنوز داده‌های beta هستند تا زمانی که فید شغلی واقعی متصل شود.",
     dataStatusImportedTotalOnly:
