@@ -2,25 +2,6 @@ import type { AppLocale } from "@/lib/i18n/config";
 
 const accountCopy = {
   da: {
-    verifyEmail: {
-      title: "Bekræft din e-mail",
-      intro: "Vi sender et nyt bekræftelseslink, hvis adressen tilhører en konto, der stadig skal bekræftes.",
-      sent: "Hvis kontoen findes, er der sendt et link. Tjek også spam-mappen.",
-      invalid: "Linket er ugyldigt eller udløbet. Du kan bede om et nyt nedenfor.",
-      email: "E-mailadresse",
-      submit: "Send nyt link",
-      back: "Tilbage til login",
-    },
-    confirmEmail: {
-      title: "Bekræft e-mailadresse",
-      intro: "Vælg en adgangskode for at bekræfte din e-mail og aktivere kontoen.",
-      submit: "Bekræft min e-mail",
-      invalid: "Linket mangler eller er ugyldigt.",
-      requestNew: "Bed om et nyt link",
-      password: "Adgangskode",
-      hint: "Brug mindst 10 tegn.",
-      weakPassword: "Adgangskoden skal være mindst 10 tegn lang.",
-    },
     account: {
       title: "Min konto",
       email: "E-mail",
@@ -35,13 +16,6 @@ const accountCopy = {
       weakPassword: "Den nye adgangskode skal være mindst 10 tegn lang.",
       samePassword: "Den nye adgangskode skal være en anden end den nuværende.",
       throttled: "For mange forsøg. Vent 15 minutter, og prøv igen.",
-      deleteHeading: "Slet min konto",
-      deleteIntro: "Din konto, dine fulgte kommuner og dine gemte søgninger slettes med det samme. Det kan ikke fortrydes. Kopier i sikkerhedskopier og tekniske logs hos vores leverandører udløber senere.",
-      deletePassword: "Adgangskode til bekræftelse",
-      deleteConfirm: "Jeg forstår, at kontoen slettes permanent",
-      deleteSubmit: "Slet min konto permanent",
-      deleteUnconfirmed: "Sæt hak i feltet for at bekræfte sletningen.",
-      deleteAdminNotice: "Administratorkonti kan ikke slettes her. Kontakt support.",
     },
     invite: {
       eyebrow: "Invitation",
@@ -59,7 +33,6 @@ const accountCopy = {
       weakPassword: "Adgangskoden skal være mindst 10 tegn lang.",
       emailTaken: "Der findes allerede en bruger med den e-mail.",
     },
-    register: { passwordLater: "Vi sender et link til din e-mail. Du vælger adgangskode, når du bekræfter adressen.", missingEmail: "Udfyld din e-mail." },
     forgotPassword: {
       title: "Nulstil adgangskode",
       intro: "Indtast din e-mail. Hvis kontoen findes, sender vi et link.",
@@ -77,28 +50,9 @@ const accountCopy = {
       submit: "Gem adgangskode",
       requestNew: "Bed om nyt link",
     },
-    login: { forgotPassword: "Glemt adgangskode?", accountReady: "Din konto er klar. Log ind med din e-mail og adgangskode.", accountDeleted: "Din konto er slettet.", superadminTransferred: "Superadmin-rollen er overdraget. Log ind igen." },
+    login: { forgotPassword: "Glemt adgangskode?", accountReady: "Din konto er klar. Log ind med din e-mail og adgangskode.", superadminTransferred: "Superadmin-rollen er overdraget. Log ind igen." },
   },
   en: {
-    verifyEmail: {
-      title: "Verify your email",
-      intro: "We will send a new verification link if the address belongs to an account that still needs verification.",
-      sent: "If the account exists, a link has been sent. Check your spam folder too.",
-      invalid: "The link is invalid or expired. You can request a new one below.",
-      email: "Email address",
-      submit: "Send a new link",
-      back: "Back to sign in",
-    },
-    confirmEmail: {
-      title: "Confirm email address",
-      intro: "Choose a password to verify your email and activate your account.",
-      submit: "Confirm my email",
-      invalid: "The link is missing or invalid.",
-      requestNew: "Request a new link",
-      password: "Password",
-      hint: "Use at least 10 characters.",
-      weakPassword: "The password must be at least 10 characters long.",
-    },
     account: {
       title: "My account",
       email: "Email",
@@ -113,13 +67,6 @@ const accountCopy = {
       weakPassword: "The new password must be at least 10 characters long.",
       samePassword: "The new password must differ from the current one.",
       throttled: "Too many attempts. Wait 15 minutes and try again.",
-      deleteHeading: "Delete my account",
-      deleteIntro: "Your account, followed municipalities and saved searches are deleted immediately. This cannot be undone. Copies in backups and technical logs held by our suppliers expire later.",
-      deletePassword: "Password to confirm",
-      deleteConfirm: "I understand that the account is deleted permanently",
-      deleteSubmit: "Delete my account permanently",
-      deleteUnconfirmed: "Tick the box to confirm the deletion.",
-      deleteAdminNotice: "Administrator accounts cannot be deleted here. Contact support.",
     },
     invite: {
       eyebrow: "Invitation",
@@ -137,7 +84,6 @@ const accountCopy = {
       weakPassword: "The password must be at least 10 characters long.",
       emailTaken: "An account with that email already exists.",
     },
-    register: { passwordLater: "We will email you a link. You choose your password when you confirm the address.", missingEmail: "Enter your email." },
     forgotPassword: {
       title: "Reset password",
       intro: "Enter your email. If the account exists, we will send a link.",
@@ -155,28 +101,9 @@ const accountCopy = {
       submit: "Save password",
       requestNew: "Request a new link",
     },
-    login: { forgotPassword: "Forgot password?", accountReady: "Your account is ready. Sign in with your email and password.", accountDeleted: "Your account has been deleted.", superadminTransferred: "The superadmin role has been transferred. Sign in again." },
+    login: { forgotPassword: "Forgot password?", accountReady: "Your account is ready. Sign in with your email and password.", superadminTransferred: "The superadmin role has been transferred. Sign in again." },
   },
   uk: {
-    verifyEmail: {
-      title: "Підтвердьте електронну пошту",
-      intro: "Ми надішлемо нове посилання, якщо адреса належить обліковому запису, який ще потрібно підтвердити.",
-      sent: "Якщо обліковий запис існує, посилання надіслано. Перевірте також папку зі спамом.",
-      invalid: "Посилання недійсне або прострочене. Нижче можна запросити нове.",
-      email: "Електронна пошта",
-      submit: "Надіслати нове посилання",
-      back: "Назад до входу",
-    },
-    confirmEmail: {
-      title: "Підтвердьте адресу електронної пошти",
-      intro: "Виберіть пароль, щоб підтвердити пошту та активувати обліковий запис.",
-      submit: "Підтвердити пошту",
-      invalid: "Посилання відсутнє або недійсне.",
-      requestNew: "Запросити нове посилання",
-      password: "Пароль",
-      hint: "Використайте щонайменше 10 символів.",
-      weakPassword: "Пароль має містити щонайменше 10 символів.",
-    },
     account: {
       title: "Мій обліковий запис",
       email: "Електронна пошта",
@@ -191,13 +118,6 @@ const accountCopy = {
       weakPassword: "Новий пароль має містити щонайменше 10 символів.",
       samePassword: "Новий пароль має відрізнятися від поточного.",
       throttled: "Забагато спроб. Зачекайте 15 хвилин і спробуйте знову.",
-      deleteHeading: "Видалити мій обліковий запис",
-      deleteIntro: "Ваш обліковий запис, підписки на муніципалітети та збережені пошуки буде видалено негайно. Це неможливо скасувати. Копії в резервних копіях і технічних журналах наших постачальників зникнуть пізніше.",
-      deletePassword: "Пароль для підтвердження",
-      deleteConfirm: "Я розумію, що обліковий запис буде видалено назавжди",
-      deleteSubmit: "Видалити обліковий запис назавжди",
-      deleteUnconfirmed: "Поставте позначку, щоб підтвердити видалення.",
-      deleteAdminNotice: "Облікові записи адміністраторів не можна видалити тут. Зверніться до служби підтримки.",
     },
     invite: {
       eyebrow: "Запрошення",
@@ -215,7 +135,6 @@ const accountCopy = {
       weakPassword: "Пароль має містити щонайменше 10 символів.",
       emailTaken: "Обліковий запис із цією адресою вже існує.",
     },
-    register: { passwordLater: "Ми надішлемо посилання на вашу пошту. Пароль ви виберете під час підтвердження адреси.", missingEmail: "Введіть свою електронну пошту." },
     forgotPassword: {
       title: "Скинути пароль",
       intro: "Введіть свою електронну пошту. Якщо обліковий запис існує, ми надішлемо посилання.",
@@ -233,28 +152,9 @@ const accountCopy = {
       submit: "Зберегти пароль",
       requestNew: "Запросити нове посилання",
     },
-    login: { forgotPassword: "Забули пароль?", accountReady: "Обліковий запис готовий. Увійдіть за допомогою пошти та пароля.", accountDeleted: "Ваш обліковий запис видалено.", superadminTransferred: "Роль суперадміністратора передано. Увійдіть знову." },
+    login: { forgotPassword: "Забули пароль?", accountReady: "Обліковий запис готовий. Увійдіть за допомогою пошти та пароля.", superadminTransferred: "Роль суперадміністратора передано. Увійдіть знову." },
   },
   ar: {
-    verifyEmail: {
-      title: "أكّد بريدك الإلكتروني",
-      intro: "سنرسل رابط تأكيد جديدًا إذا كان العنوان مرتبطًا بحساب يحتاج إلى التأكيد.",
-      sent: "إذا كان الحساب موجودًا، فقد أُرسل الرابط. تحقّق أيضًا من مجلد الرسائل غير المرغوب فيها.",
-      invalid: "الرابط غير صالح أو انتهت صلاحيته. يمكنك طلب رابط جديد أدناه.",
-      email: "البريد الإلكتروني",
-      submit: "إرسال رابط جديد",
-      back: "العودة إلى تسجيل الدخول",
-    },
-    confirmEmail: {
-      title: "أكّد عنوان البريد الإلكتروني",
-      intro: "اختر كلمة مرور لتأكيد بريدك الإلكتروني وتفعيل حسابك.",
-      submit: "تأكيد بريدي الإلكتروني",
-      invalid: "الرابط مفقود أو غير صالح.",
-      requestNew: "طلب رابط جديد",
-      password: "كلمة المرور",
-      hint: "استخدم 10 أحرف على الأقل.",
-      weakPassword: "يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.",
-    },
     account: {
       title: "حسابي",
       email: "البريد الإلكتروني",
@@ -269,13 +169,6 @@ const accountCopy = {
       weakPassword: "يجب ألا تقل كلمة المرور الجديدة عن 10 أحرف.",
       samePassword: "يجب أن تختلف كلمة المرور الجديدة عن الحالية.",
       throttled: "محاولات كثيرة جدًا. انتظر 15 دقيقة ثم حاول مرة أخرى.",
-      deleteHeading: "حذف حسابي",
-      deleteIntro: "سيتم فورًا حذف حسابك والبلديات التي تتابعها وعمليات البحث المحفوظة. لا يمكن التراجع عن ذلك. أما النسخ في النسخ الاحتياطية والسجلات التقنية لدى مزودينا فتنتهي لاحقًا.",
-      deletePassword: "كلمة المرور للتأكيد",
-      deleteConfirm: "أفهم أن الحساب سيُحذف نهائيًا",
-      deleteSubmit: "حذف حسابي نهائيًا",
-      deleteUnconfirmed: "ضع علامة في المربع لتأكيد الحذف.",
-      deleteAdminNotice: "لا يمكن حذف حسابات المسؤولين هنا. تواصل مع الدعم.",
     },
     invite: {
       eyebrow: "دعوة",
@@ -293,7 +186,6 @@ const accountCopy = {
       weakPassword: "يجب ألا تقل كلمة المرور عن 10 أحرف.",
       emailTaken: "يوجد حساب بهذا البريد الإلكتروني بالفعل.",
     },
-    register: { passwordLater: "سنرسل رابطًا إلى بريدك الإلكتروني. ستختار كلمة المرور عند تأكيد العنوان.", missingEmail: "أدخل بريدك الإلكتروني." },
     forgotPassword: {
       title: "إعادة تعيين كلمة المرور",
       intro: "أدخل بريدك الإلكتروني. إذا كان الحساب موجودًا، فسنرسل رابطًا.",
@@ -311,28 +203,9 @@ const accountCopy = {
       submit: "حفظ كلمة المرور",
       requestNew: "طلب رابط جديد",
     },
-    login: { forgotPassword: "هل نسيت كلمة المرور؟", accountReady: "حسابك جاهز. سجّل الدخول باستخدام بريدك الإلكتروني وكلمة المرور.", accountDeleted: "تم حذف حسابك.", superadminTransferred: "تم نقل دور المسؤول الأعلى. سجّل الدخول من جديد." },
+    login: { forgotPassword: "هل نسيت كلمة المرور؟", accountReady: "حسابك جاهز. سجّل الدخول باستخدام بريدك الإلكتروني وكلمة المرور.", superadminTransferred: "تم نقل دور المسؤول الأعلى. سجّل الدخول من جديد." },
   },
   fa: {
-    verifyEmail: {
-      title: "ایمیل خود را تأیید کنید",
-      intro: "اگر این نشانی متعلق به حسابی باشد که هنوز تأیید نشده است، پیوند تازه‌ای می‌فرستیم.",
-      sent: "اگر حساب وجود داشته باشد، پیوند فرستاده شده است. پوشهٔ هرزنامه را هم بررسی کنید.",
-      invalid: "پیوند نامعتبر است یا منقضی شده است. می‌توانید در ادامه پیوند تازه‌ای درخواست کنید.",
-      email: "نشانی ایمیل",
-      submit: "ارسال پیوند تازه",
-      back: "بازگشت به ورود",
-    },
-    confirmEmail: {
-      title: "نشانی ایمیل را تأیید کنید",
-      intro: "برای تأیید ایمیل و فعال کردن حساب، گذرواژه‌ای انتخاب کنید.",
-      submit: "تأیید ایمیل من",
-      invalid: "پیوند وجود ندارد یا نامعتبر است.",
-      requestNew: "درخواست پیوند تازه",
-      password: "گذرواژه",
-      hint: "دست‌کم ۱۰ نویسه وارد کنید.",
-      weakPassword: "گذرواژه باید دست‌کم ۱۰ نویسه باشد.",
-    },
     account: {
       title: "حساب من",
       email: "ایمیل",
@@ -347,13 +220,6 @@ const accountCopy = {
       weakPassword: "گذرواژه جدید باید دست‌کم ۱۰ نویسه باشد.",
       samePassword: "گذرواژه جدید باید با گذرواژه فعلی متفاوت باشد.",
       throttled: "تلاش‌ها بیش از حد بود. ۱۵ دقیقه صبر کنید و دوباره امتحان کنید.",
-      deleteHeading: "حذف حساب من",
-      deleteIntro: "حساب شما، شهرداری‌های دنبال‌شده و جست‌وجوهای ذخیره‌شده بی‌درنگ حذف می‌شوند. این کار برگشت‌پذیر نیست. نسخه‌های موجود در پشتیبان‌ها و گزارش‌های فنی نزد تأمین‌کنندگان ما بعداً منقضی می‌شوند.",
-      deletePassword: "گذرواژه برای تأیید",
-      deleteConfirm: "می‌دانم که حساب برای همیشه حذف می‌شود",
-      deleteSubmit: "حذف دائمی حساب من",
-      deleteUnconfirmed: "برای تأیید حذف، کادر را علامت بزنید.",
-      deleteAdminNotice: "حساب‌های مدیران را نمی‌توان اینجا حذف کرد. با پشتیبانی تماس بگیرید.",
     },
     invite: {
       eyebrow: "دعوت‌نامه",
@@ -371,7 +237,6 @@ const accountCopy = {
       weakPassword: "گذرواژه باید دست‌کم ۱۰ نویسه باشد.",
       emailTaken: "حسابی با این ایمیل از قبل وجود دارد.",
     },
-    register: { passwordLater: "پیوندی به ایمیل شما می‌فرستیم. هنگام تأیید نشانی، گذرواژه را انتخاب می‌کنید.", missingEmail: "ایمیل خود را وارد کنید." },
     forgotPassword: {
       title: "بازنشانی گذرواژه",
       intro: "ایمیل خود را وارد کنید. اگر حساب وجود داشته باشد، پیوندی می‌فرستیم.",
@@ -389,28 +254,9 @@ const accountCopy = {
       submit: "ذخیرهٔ گذرواژه",
       requestNew: "درخواست پیوند تازه",
     },
-    login: { forgotPassword: "گذرواژه را فراموش کرده‌اید؟", accountReady: "حساب شما آماده است. با ایمیل و گذرواژه وارد شوید.", accountDeleted: "حساب شما حذف شد.", superadminTransferred: "نقش مدیر ارشد واگذار شد. دوباره وارد شوید." },
+    login: { forgotPassword: "گذرواژه را فراموش کرده‌اید؟", accountReady: "حساب شما آماده است. با ایمیل و گذرواژه وارد شوید.", superadminTransferred: "نقش مدیر ارشد واگذار شد. دوباره وارد شوید." },
   },
   ur: {
-    verifyEmail: {
-      title: "اپنی ای میل کی تصدیق کریں",
-      intro: "اگر یہ پتہ ایسے اکاؤنٹ سے وابستہ ہے جس کی تصدیق باقی ہے تو ہم نیا لنک بھیجیں گے۔",
-      sent: "اگر اکاؤنٹ موجود ہے تو لنک بھیج دیا گیا ہے۔ اسپیم فولڈر بھی دیکھیں۔",
-      invalid: "لنک غلط ہے یا اس کی میعاد ختم ہو چکی ہے۔ آپ نیچے نیا لنک مانگ سکتے ہیں۔",
-      email: "ای میل پتہ",
-      submit: "نیا لنک بھیجیں",
-      back: "سائن اِن پر واپس جائیں",
-    },
-    confirmEmail: {
-      title: "ای میل پتے کی تصدیق کریں",
-      intro: "اپنی ای میل کی تصدیق اور اکاؤنٹ فعال کرنے کے لیے پاس ورڈ منتخب کریں۔",
-      submit: "میری ای میل کی تصدیق کریں",
-      invalid: "لنک موجود نہیں یا غلط ہے۔",
-      requestNew: "نیا لنک طلب کریں",
-      password: "پاس ورڈ",
-      hint: "کم از کم 10 حروف استعمال کریں۔",
-      weakPassword: "پاس ورڈ کم از کم 10 حروف کا ہونا چاہیے۔",
-    },
     account: {
       title: "میرا اکاؤنٹ",
       email: "ای میل",
@@ -425,13 +271,6 @@ const accountCopy = {
       weakPassword: "نیا پاس ورڈ کم از کم 10 حروف کا ہونا چاہیے۔",
       samePassword: "نیا پاس ورڈ موجودہ پاس ورڈ سے مختلف ہونا چاہیے۔",
       throttled: "بہت زیادہ کوششیں۔ 15 منٹ انتظار کر کے دوبارہ کوشش کریں۔",
-      deleteHeading: "میرا اکاؤنٹ حذف کریں",
-      deleteIntro: "آپ کا اکاؤنٹ، فالو کردہ بلدیات اور محفوظ تلاشیں فوراً حذف ہو جائیں گی۔ اسے واپس نہیں لیا جا سکتا۔ ہمارے فراہم کنندگان کے بیک اپ اور تکنیکی لاگز میں موجود نقول بعد میں ختم ہوں گی۔",
-      deletePassword: "تصدیق کے لیے پاس ورڈ",
-      deleteConfirm: "میں سمجھتا/سمجھتی ہوں کہ اکاؤنٹ ہمیشہ کے لیے حذف ہو جائے گا",
-      deleteSubmit: "میرا اکاؤنٹ ہمیشہ کے لیے حذف کریں",
-      deleteUnconfirmed: "حذف کی تصدیق کے لیے خانے پر نشان لگائیں۔",
-      deleteAdminNotice: "منتظمین کے اکاؤنٹ یہاں حذف نہیں کیے جا سکتے۔ سپورٹ سے رابطہ کریں۔",
     },
     invite: {
       eyebrow: "دعوت نامہ",
@@ -449,7 +288,6 @@ const accountCopy = {
       weakPassword: "پاس ورڈ کم از کم 10 حروف کا ہونا چاہیے۔",
       emailTaken: "اس ای میل والا اکاؤنٹ پہلے سے موجود ہے۔",
     },
-    register: { passwordLater: "ہم آپ کی ای میل پر لنک بھیجیں گے۔ پتے کی تصدیق کرتے وقت آپ پاس ورڈ منتخب کریں گے۔", missingEmail: "اپنی ای میل درج کریں۔" },
     forgotPassword: {
       title: "پاس ورڈ دوبارہ ترتیب دیں",
       intro: "اپنی ای میل درج کریں۔ اگر اکاؤنٹ موجود ہے تو ہم لنک بھیجیں گے۔",
@@ -467,28 +305,9 @@ const accountCopy = {
       submit: "پاس ورڈ محفوظ کریں",
       requestNew: "نیا لنک طلب کریں",
     },
-    login: { forgotPassword: "پاس ورڈ بھول گئے؟", accountReady: "آپ کا اکاؤنٹ تیار ہے۔ ای میل اور پاس ورڈ سے سائن اِن کریں۔", accountDeleted: "آپ کا اکاؤنٹ حذف کر دیا گیا ہے۔", superadminTransferred: "سپر ایڈمن کا کردار منتقل کر دیا گیا ہے۔ دوبارہ سائن اِن کریں۔" },
+    login: { forgotPassword: "پاس ورڈ بھول گئے؟", accountReady: "آپ کا اکاؤنٹ تیار ہے۔ ای میل اور پاس ورڈ سے سائن اِن کریں۔", superadminTransferred: "سپر ایڈمن کا کردار منتقل کر دیا گیا ہے۔ دوبارہ سائن اِن کریں۔" },
   },
   pl: {
-    verifyEmail: {
-      title: "Potwierdź adres e-mail",
-      intro: "Wyślemy nowy link, jeśli adres należy do konta, które nadal wymaga potwierdzenia.",
-      sent: "Jeśli konto istnieje, link został wysłany. Sprawdź też folder spam.",
-      invalid: "Link jest nieprawidłowy lub wygasł. Poniżej możesz poprosić o nowy.",
-      email: "Adres e-mail",
-      submit: "Wyślij nowy link",
-      back: "Wróć do logowania",
-    },
-    confirmEmail: {
-      title: "Potwierdź adres e-mail",
-      intro: "Wybierz hasło, aby potwierdzić adres e-mail i aktywować konto.",
-      submit: "Potwierdź mój e-mail",
-      invalid: "Brakuje linku lub jest on nieprawidłowy.",
-      requestNew: "Poproś o nowy link",
-      password: "Hasło",
-      hint: "Użyj co najmniej 10 znaków.",
-      weakPassword: "Hasło musi mieć co najmniej 10 znaków.",
-    },
     account: {
       title: "Moje konto",
       email: "E-mail",
@@ -503,13 +322,6 @@ const accountCopy = {
       weakPassword: "Nowe hasło musi mieć co najmniej 10 znaków.",
       samePassword: "Nowe hasło musi różnić się od obecnego.",
       throttled: "Zbyt wiele prób. Poczekaj 15 minut i spróbuj ponownie.",
-      deleteHeading: "Usuń moje konto",
-      deleteIntro: "Konto, obserwowane gminy i zapisane wyszukiwania zostaną usunięte od razu. Tego nie można cofnąć. Kopie w kopiach zapasowych i dziennikach technicznych u naszych dostawców wygasną później.",
-      deletePassword: "Hasło w celu potwierdzenia",
-      deleteConfirm: "Rozumiem, że konto zostanie trwale usunięte",
-      deleteSubmit: "Trwale usuń moje konto",
-      deleteUnconfirmed: "Zaznacz pole, aby potwierdzić usunięcie.",
-      deleteAdminNotice: "Kont administratorów nie można tutaj usunąć. Skontaktuj się z pomocą techniczną.",
     },
     invite: {
       eyebrow: "Zaproszenie",
@@ -527,7 +339,6 @@ const accountCopy = {
       weakPassword: "Hasło musi mieć co najmniej 10 znaków.",
       emailTaken: "Konto z tym adresem e-mail już istnieje.",
     },
-    register: { passwordLater: "Wyślemy link na Twój adres e-mail. Hasło wybierzesz podczas potwierdzania adresu.", missingEmail: "Wpisz swój adres e-mail." },
     forgotPassword: {
       title: "Zresetuj hasło",
       intro: "Wpisz swój adres e-mail. Jeśli konto istnieje, wyślemy link.",
@@ -545,28 +356,9 @@ const accountCopy = {
       submit: "Zapisz hasło",
       requestNew: "Poproś o nowy link",
     },
-    login: { forgotPassword: "Nie pamiętasz hasła?", accountReady: "Twoje konto jest gotowe. Zaloguj się przy użyciu adresu e-mail i hasła.", accountDeleted: "Twoje konto zostało usunięte.", superadminTransferred: "Rola superadministratora została przekazana. Zaloguj się ponownie." },
+    login: { forgotPassword: "Nie pamiętasz hasła?", accountReady: "Twoje konto jest gotowe. Zaloguj się przy użyciu adresu e-mail i hasła.", superadminTransferred: "Rola superadministratora została przekazana. Zaloguj się ponownie." },
   },
   de: {
-    verifyEmail: {
-      title: "E-Mail-Adresse bestätigen",
-      intro: "Wir senden einen neuen Bestätigungslink, wenn die Adresse zu einem noch unbestätigten Konto gehört.",
-      sent: "Falls das Konto existiert, wurde ein Link gesendet. Prüfen Sie auch den Spam-Ordner.",
-      invalid: "Der Link ist ungültig oder abgelaufen. Unten können Sie einen neuen anfordern.",
-      email: "E-Mail-Adresse",
-      submit: "Neuen Link senden",
-      back: "Zurück zur Anmeldung",
-    },
-    confirmEmail: {
-      title: "E-Mail-Adresse bestätigen",
-      intro: "Wählen Sie ein Passwort, um Ihre E-Mail-Adresse zu bestätigen und das Konto zu aktivieren.",
-      submit: "E-Mail bestätigen",
-      invalid: "Der Link fehlt oder ist ungültig.",
-      requestNew: "Neuen Link anfordern",
-      password: "Passwort",
-      hint: "Verwenden Sie mindestens 10 Zeichen.",
-      weakPassword: "Das Passwort muss mindestens 10 Zeichen lang sein.",
-    },
     account: {
       title: "Mein Konto",
       email: "E-Mail",
@@ -581,13 +373,6 @@ const accountCopy = {
       weakPassword: "Das neue Passwort muss mindestens 10 Zeichen lang sein.",
       samePassword: "Das neue Passwort muss sich vom aktuellen unterscheiden.",
       throttled: "Zu viele Versuche. Warten Sie 15 Minuten und versuchen Sie es erneut.",
-      deleteHeading: "Mein Konto löschen",
-      deleteIntro: "Ihr Konto, gefolgte Gemeinden und gespeicherte Suchen werden sofort gelöscht. Das kann nicht rückgängig gemacht werden. Kopien in Sicherungen und technischen Protokollen unserer Dienstleister laufen später ab.",
-      deletePassword: "Passwort zur Bestätigung",
-      deleteConfirm: "Mir ist bewusst, dass das Konto dauerhaft gelöscht wird",
-      deleteSubmit: "Mein Konto dauerhaft löschen",
-      deleteUnconfirmed: "Setzen Sie das Häkchen, um die Löschung zu bestätigen.",
-      deleteAdminNotice: "Administratorkonten können hier nicht gelöscht werden. Wenden Sie sich an den Support.",
     },
     invite: {
       eyebrow: "Einladung",
@@ -605,7 +390,6 @@ const accountCopy = {
       weakPassword: "Das Passwort muss mindestens 10 Zeichen lang sein.",
       emailTaken: "Ein Konto mit dieser E-Mail-Adresse existiert bereits.",
     },
-    register: { passwordLater: "Wir senden Ihnen einen Link per E-Mail. Ihr Passwort wählen Sie, wenn Sie die Adresse bestätigen.", missingEmail: "Geben Sie Ihre E-Mail-Adresse ein." },
     forgotPassword: {
       title: "Passwort zurücksetzen",
       intro: "Geben Sie Ihre E-Mail-Adresse ein. Falls das Konto existiert, senden wir einen Link.",
@@ -623,17 +407,14 @@ const accountCopy = {
       submit: "Passwort speichern",
       requestNew: "Neuen Link anfordern",
     },
-    login: { forgotPassword: "Passwort vergessen?", accountReady: "Ihr Konto ist bereit. Melden Sie sich mit E-Mail-Adresse und Passwort an.", accountDeleted: "Ihr Konto wurde gelöscht.", superadminTransferred: "Die Superadmin-Rolle wurde übertragen. Melden Sie sich erneut an." },
+    login: { forgotPassword: "Passwort vergessen?", accountReady: "Ihr Konto ist bereit. Melden Sie sich mit E-Mail-Adresse und Passwort an.", superadminTransferred: "Die Superadmin-Rolle wurde übertragen. Melden Sie sich erneut an." },
   },
 } satisfies Record<AppLocale, {
-  verifyEmail: { title: string; intro: string; sent: string; invalid: string; email: string; submit: string; back: string };
-  confirmEmail: { title: string; intro: string; submit: string; invalid: string; requestNew: string; password: string; hint: string; weakPassword: string };
-  account: { title: string; email: string; passwordHeading: string; intro: string; currentPassword: string; newPassword: string; hint: string; submit: string; back: string; wrongPassword: string; weakPassword: string; samePassword: string; throttled: string; deleteHeading: string; deleteIntro: string; deletePassword: string; deleteConfirm: string; deleteSubmit: string; deleteUnconfirmed: string; deleteAdminNotice: string };
+  account: { title: string; email: string; passwordHeading: string; intro: string; currentPassword: string; newPassword: string; hint: string; submit: string; back: string; wrongPassword: string; weakPassword: string; samePassword: string; throttled: string };
   invite: { eyebrow: string; title: string; intro: string; invalid: string; email: string; role: string; roleUser: string; roleAdmin: string; password: string; passwordHint: string; submit: string; missingFields: string; weakPassword: string; emailTaken: string };
-  register: { passwordLater: string; missingEmail: string };
   forgotPassword: { title: string; intro: string; sent: string; email: string; submit: string; back: string };
   resetPassword: { title: string; invalid: string; missing: string; password: string; hint: string; submit: string; requestNew: string };
-  login: { forgotPassword: string; accountReady: string; accountDeleted: string; superadminTransferred: string };
+  login: { forgotPassword: string; accountReady: string; superadminTransferred: string };
 }>;
 
 export function getAccountCopy(locale: AppLocale) {

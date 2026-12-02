@@ -21,14 +21,12 @@ if (!localHosts.has(databaseUrl.hostname.toLowerCase()) || databaseName !== "bra
 const fixtures = [
   { email: "superadmin@e2e.branchesmap.test", name: "E2E Superadmin", role: "superadmin" as const },
   { email: "admin@e2e.branchesmap.test", name: "E2E Admin", role: "admin" as const },
+  // An account without staff rights: it exists only to prove that it cannot sign in.
   { email: "member@e2e.branchesmap.test", name: "E2E Member", role: "user" as const },
 ];
 const fixturePassword = "E2E-only-password-2026";
 const invitationEmail = "invited-admin@e2e.branchesmap.test";
 const invitationToken = "e2e-invite-token-2026";
-const pendingEmail = "pending-verify@e2e.branchesmap.test";
-const blockedLoginEmail = "unverified-login@e2e.branchesmap.test";
-const verificationToken = "e2e-email-verify-token-2026";
 const resetEmail = "password-reset@e2e.branchesmap.test";
 const resetToken = "e2e-password-reset-token-2026";
 
@@ -46,31 +44,11 @@ async function main() {
     users.set(fixture.role, user.id);
   }
 
-  const pendingUser = await prisma.user.upsert({
-    where: { email: pendingEmail },
-    update: { name: "E2E Pending Member", passwordHash, locale: "da", role: "user", isActive: true, emailVerifiedAt: null },
-    create: { email: pendingEmail, name: "E2E Pending Member", passwordHash, locale: "da", role: "user", isActive: true },
-    select: { id: true },
-  });
-  await prisma.user.upsert({
-    where: { email: blockedLoginEmail },
-    update: { name: "E2E Unverified Login", passwordHash, locale: "da", role: "user", isActive: true, emailVerifiedAt: null },
-    create: { email: blockedLoginEmail, name: "E2E Unverified Login", passwordHash, locale: "da", role: "user", isActive: true },
-  });
   const resetUser = await prisma.user.upsert({
     where: { email: resetEmail },
-    update: { name: "E2E Password Reset", passwordHash, locale: "da", role: "user", isActive: true, emailVerifiedAt: new Date() },
-    create: { email: resetEmail, name: "E2E Password Reset", passwordHash, locale: "da", role: "user", isActive: true, emailVerifiedAt: new Date() },
+    update: { name: "E2E Password Reset", passwordHash, locale: "da", role: "admin", isActive: true, emailVerifiedAt: new Date() },
+    create: { email: resetEmail, name: "E2E Password Reset", passwordHash, locale: "da", role: "admin", isActive: true, emailVerifiedAt: new Date() },
     select: { id: true },
-  });
-  await prisma.userActionToken.deleteMany({ where: { userId: pendingUser.id, purpose: "email_verification" } });
-  await prisma.userActionToken.create({
-    data: {
-      userId: pendingUser.id,
-      purpose: "email_verification",
-      tokenHash: createHash("sha256").update(verificationToken).digest("hex"),
-      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-    },
   });
   await prisma.userActionToken.deleteMany({ where: { userId: resetUser.id, purpose: "password_reset" } });
   await prisma.userActionToken.create({
@@ -98,14 +76,8 @@ async function main() {
   const accountEmail = "account-change@e2e.branchesmap.test";
   await prisma.user.upsert({
     where: { email: accountEmail },
-    update: { passwordHash, locale: "da", role: "user", isActive: true, emailVerifiedAt: new Date() },
-    create: { email: accountEmail, name: "E2E Account Change", passwordHash, locale: "da", role: "user", isActive: true, emailVerifiedAt: new Date() },
-  });
-  const selfDeleteEmail = "self-delete@e2e.branchesmap.test";
-  await prisma.user.upsert({
-    where: { email: selfDeleteEmail },
-    update: { passwordHash, locale: "da", role: "user", isActive: true, emailVerifiedAt: new Date() },
-    create: { email: selfDeleteEmail, name: "E2E Self Delete", passwordHash, locale: "da", role: "user", isActive: true, emailVerifiedAt: new Date() },
+    update: { passwordHash, locale: "da", role: "admin", isActive: true, emailVerifiedAt: new Date() },
+    create: { email: accountEmail, name: "E2E Account Change", passwordHash, locale: "da", role: "admin", isActive: true, emailVerifiedAt: new Date() },
   });
   const revocableEmail = "revocable-invite@e2e.branchesmap.test";
   await prisma.userInvitation.deleteMany({ where: { email: revocableEmail } });
@@ -113,7 +85,7 @@ async function main() {
     data: {
       email: revocableEmail,
       locale: "da",
-      role: "user",
+      role: "admin",
       tokenHash: createHash("sha256").update("e2e-revocable-invite-token-2026").digest("hex"),
       invitedByUserId: users.get("superadmin")!,
       expiresAt: new Date(Date.now() + 60 * 60 * 1000),

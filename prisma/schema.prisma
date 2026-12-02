@@ -36,8 +36,6 @@ model Municipality {
   industryStats    MunicipalityIndustryStat[]
   jobs             Job[]
   jobSourceSnapshots MunicipalityJobSourceSnapshot[]
-  savedSearches    SavedSearch[]
-  searchFollows    SearchFollow[]
 
   @@index([slug])
   @@index([name])
@@ -58,8 +56,6 @@ model Industry {
   municipalityStats MunicipalityIndustryStat[]
   jobSourceCategories MunicipalityJobSourceCategory[]
   jobs              Job[]
-  savedSearches     SavedSearch[]
-  searchFollows     SearchFollow[]
 }
 
 model MunicipalityIndustryStat {
@@ -180,8 +176,6 @@ model User {
   isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
-  savedSearches SavedSearch[]
-  searchFollows SearchFollow[]
   auditEvents   AuditEvent[]
   invitations   UserInvitation[]
   actionTokens  UserActionToken[]
@@ -219,46 +213,6 @@ model UserInvitation {
 
   @@index([email, createdAt])
   @@index([expiresAt])
-}
-
-model SavedSearch {
-  id             String        @id @default(cuid())
-  userId         String
-  title          String
-  queryText      String?
-  filters        Json?
-  municipalityId String?
-  industryId     String?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  municipality   Municipality? @relation(fields: [municipalityId], references: [id], onDelete: SetNull)
-  industry       Industry?     @relation(fields: [industryId], references: [id], onDelete: SetNull)
-
-  @@index([userId, createdAt])
-}
-
-model SearchFollow {
-  id                  String        @id @default(cuid())
-  userId              String
-  title               String
-  queryText           String?
-  filters             Json?
-  municipalityId      String?
-  industryId          String?
-  isActive            Boolean       @default(true)
-  notificationChannel String        @default("in_app")
-  lastResultHash      String?
-  lastCheckedAt       DateTime?
-  lastNotifiedAt      DateTime?
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
-  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  municipality        Municipality? @relation(fields: [municipalityId], references: [id], onDelete: SetNull)
-  industry            Industry?     @relation(fields: [industryId], references: [id], onDelete: SetNull)
-
-  @@unique([userId, municipalityId, queryText])
-  @@index([userId, isActive, createdAt])
 }
 
 model AuditEvent {

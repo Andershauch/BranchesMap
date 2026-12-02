@@ -42,9 +42,7 @@ async function revalidateAppTextPaths() {
   for (const locale of locales) {
     revalidatePath(`/${locale}`);
     revalidatePath(`/${locale}/login`);
-    revalidatePath(`/${locale}/register`);
     revalidatePath(`/${locale}/follows`);
-    revalidatePath(`/${locale}/saved-searches`);
     revalidatePath(`/${locale}/admin/app-texts`);
   }
 }

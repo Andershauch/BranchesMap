@@ -3,7 +3,6 @@ import "server-only";
 import type { PrismaClient } from "@prisma/client";
 
 import { pruneExpiredUserActionTokens } from "@/lib/server/action-token-maintenance";
-import { deleteAccountData } from "@/lib/server/account-deletion";
 import { prisma } from "@/lib/server/prisma";
 
 /** The periods are documented in docs/v1-data-retention-and-deletion.md. */
@@ -11,7 +10,6 @@ const dayMs = 24 * 60 * 60 * 1000;
 const defaultAuditRetentionDays = 180;
 const maxAuditRetentionDays = 365;
 const expiredInvitationRetentionDays = 30;
-const unconfirmedAccountRetentionDays = 30;
 
 /**
  * Audit retention can be raised while an incident is investigated. Values
@@ -56,38 +54,20 @@ export async function pruneExpiredData({
     expiresAt: { lt: new Date(now.getTime() - expiredInvitationRetentionDays * dayMs) },
   };
 
-  // An account nobody confirmed holds an email address someone typed in. A confirmation
-  // link that is still valid means the owner is on their way, so those are left alone.
-  const unconfirmedAccountFilter = {
-    role: "user" as const,
-    isActive: true,
-    emailVerifiedAt: null,
-    createdAt: { lt: new Date(now.getTime() - unconfirmedAccountRetentionDays * dayMs) },
-    actionTokens: { none: { consumedAt: null, expiresAt: { gt: now } } },
-  };
-
   if (dryRun) {
-    const [auditEvents, rateLimitBuckets, invitations, unconfirmedAccounts] = await Promise.all([
+    const [auditEvents, rateLimitBuckets, invitations] = await Promise.all([
       db.auditEvent.count({ where: auditEventFilter }),
       db.rateLimitBucket.count({ where: rateLimitFilter }),
       db.userInvitation.count({ where: invitationFilter }),
-      db.user.count({ where: unconfirmedAccountFilter }),
     ]);
 
-    return { dryRun, auditRetentionDays: days, auditEvents, rateLimitBuckets, invitations, unconfirmedAccounts };
+    return { dryRun, auditRetentionDays: days, auditEvents, rateLimitBuckets, invitations };
   }
 
   const tokens = await pruneExpiredUserActionTokens({ now, db });
   const auditEvents = await db.auditEvent.deleteMany({ where: auditEventFilter });
   const rateLimitBuckets = await db.rateLimitBucket.deleteMany({ where: rateLimitFilter });
   const invitations = await db.userInvitation.deleteMany({ where: invitationFilter });
-  // Each account goes through the same deletion as a support request, so logs and counters are cleaned too.
-  const unconfirmed = await db.user.findMany({ where: unconfirmedAccountFilter, select: { email: true } });
-
-  for (const account of unconfirmed) {
-    await deleteAccountData({ email: account.email, db });
-  }
-
   return {
     dryRun,
     auditRetentionDays: days,
@@ -95,6 +75,5 @@ export async function pruneExpiredData({
     rateLimitBuckets: rateLimitBuckets.count,
     invitations: invitations.count,
     actionTokens: tokens.deleted,
-    unconfirmedAccounts: unconfirmed.length,
   };
 }

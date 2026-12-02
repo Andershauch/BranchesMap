@@ -25,12 +25,11 @@ Purpose:
 
 ### User preference and product-use data
 
-- followed municipalities
-- saved searches
 - translation edits made through admin tooling
 
+Followed municipalities are not stored on the server. They live only in the visitor's own browser; see `docs/v1-privacy-notice.md`.
+
 Purpose:
-- provide user-specific functionality
 - allow admins to maintain translation quality
 
 ### Operational and audit data
@@ -56,7 +55,8 @@ Purpose:
 ## Access model
 
 - anonymous users can access public map and municipality views
-- authenticated users can access their own follows and saved searches
+- followed municipalities are kept only in the visitor's own browser, so they need no sign-in
+- only staff have accounts and can sign in
 - admins can access admin tools and security/translation operations
 - server-side gating is used for private and admin routes
 
@@ -70,21 +70,21 @@ This project still does not implement a full automated retention/deletion lifecy
 
 For V1, the operational position is:
 
-- user accounts are retained until explicitly removed
-- follows and saved searches are retained until user deletion or explicit cleanup
+- staff accounts are retained until the person leaves and the superadmin removes the account
+- the server stores no follows or saved searches
 - audit/security events are retained for operational review with a 180-day default retention window
 - imported Jobindsats data is retained as product data, not user data
 
 Current operational deletion handling:
 
-- citizens can delete their own account on `/{locale}/account`
+- visitors have nothing to delete on the server; they erase their own list in the browser
 - operations can process a deletion request with `npm run user:delete -- --email user@example.com`, also for someone who was invited but has no account
 - a daily job deletes data past its retention period; see `docs/v1-data-retention-and-deletion.md`
 - the deletion script defaults to dry-run and requires explicit execution
 
 ## Authentication and admin position for V1
 
-- citizen sessions use a 7-day maximum lifetime
+- staff sessions use a 7-day maximum lifetime
 - session refresh/update window is 12 hours
 - secure cookies are required in production
 - `APP_BASE_URL` is required in production so redirects and same-origin checks use one canonical origin
@@ -104,7 +104,7 @@ Current operational deletion handling:
 The following still remain outside the current V1 baseline:
 
 - formal legal-basis mapping per data category
-- a retention rule for confirmed accounts that are no longer used
+- an automatic rule for staff accounts that are no longer used
 - formal privacy notice inside the product UI flow
 - supplier/data-processor review pack
 - incident response governance beyond engineering notes

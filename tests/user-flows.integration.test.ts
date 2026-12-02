@@ -15,10 +15,6 @@ const fixtureEmails = [
   `pending-${fixture}@example.test`,
   `account-${fixture}@example.test`,
   `revoked-${fixture}@example.test`,
-  `stale-${fixture}@example.test`,
-  `recent-${fixture}@example.test`,
-  `waiting-${fixture}@example.test`,
-  `old-admin-${fixture}@example.test`,
 ];
 
 function assertSafeIntegrationDatabase() {
@@ -71,41 +67,27 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
   });
   assert.deepEqual(secondSetup, { ok: false, reason: "already_configured" });
 
-  const registration = await users.registerUser({
-    email: ` ${memberEmail.toUpperCase()} `,
-    name: "CI Member",
-    locale: "da",
+  // Nobody can register. Staff accounts come from the one-time setup or from an invitation, and an
+  // account without staff rights cannot sign in even with the right password.
+  const { hashPassword } = await import("@/lib/server/password");
+  const member = await prisma.user.create({
+    data: {
+      email: memberEmail,
+      name: "CI Member",
+      passwordHash: hashPassword("integration-member-password"),
+      emailVerifiedAt: new Date(),
+      role: "admin",
+      locale: "da",
+    },
   });
-  assert.equal(registration.ok, true);
-  assert.equal(registration.user.email, memberEmail);
-  assert.equal(registration.user.role, "user");
-  assert.equal(registration.user.passwordHash, null, "registration stores no password");
-  assert.deepEqual(await users.authenticateUser({ email: memberEmail, password: "integration-member-password" }), {
+  assert.equal((await users.authenticateUser({ email: ` ${memberEmail.toUpperCase()} `, password: "integration-member-password" })).ok, true);
+  const citizen = await prisma.user.create({
+    data: { email: hijackEmail, passwordHash: hashPassword("citizen-password-2026"), emailVerifiedAt: new Date(), role: "user", locale: "da" },
+  });
+  assert.deepEqual(await users.authenticateUser({ email: hijackEmail, password: "citizen-password-2026" }), {
     ok: false,
     reason: "invalid_credentials",
   });
-
-  let verificationUrl: string | undefined;
-  await accountTokens.createEmailVerificationRequest({
-    userId: registration.user.id,
-    email: registration.user.email,
-    locale: "da",
-    sendEmail: async ({ verificationUrl: url }) => { verificationUrl = url; },
-  });
-  assert.ok(verificationUrl);
-  const verificationToken = new URL(verificationUrl).searchParams.get("token");
-  assert.ok(verificationToken);
-  const storedVerification = await prisma.userActionToken.findFirst({ where: { userId: registration.user.id, purpose: "email_verification" } });
-  assert.ok(storedVerification);
-  assert.notEqual(storedVerification.tokenHash, verificationToken, "database stores only a hash of the verification token");
-  assert.deepEqual(await accountTokens.verifyEmailAddress({ token: verificationToken, password: "short" }), {
-    ok: false,
-    reason: "weak_password",
-  });
-  const verification = { token: verificationToken, password: "integration-member-password" };
-  assert.equal((await accountTokens.verifyEmailAddress(verification)).ok, true);
-  assert.equal((await accountTokens.verifyEmailAddress(verification)).ok, false, "verification token is single-use");
-  assert.equal((await users.authenticateUser({ email: ` ${memberEmail.toUpperCase()} `, password: "integration-member-password" })).ok, true);
 
   let resetUrl: string | undefined;
   await accountTokens.requestPasswordReset({
@@ -116,13 +98,13 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
   assert.ok(resetUrl);
   const resetToken = new URL(resetUrl).searchParams.get("token");
   assert.ok(resetToken);
-  const beforeReset = await prisma.user.findUniqueOrThrow({ where: { id: registration.user.id }, select: { sessionVersion: true } });
-  const storedReset = await prisma.userActionToken.findFirst({ where: { userId: registration.user.id, purpose: "password_reset" } });
+  const beforeReset = await prisma.user.findUniqueOrThrow({ where: { id: member.id }, select: { sessionVersion: true } });
+  const storedReset = await prisma.userActionToken.findFirst({ where: { userId: member.id, purpose: "password_reset" } });
   assert.ok(storedReset);
   assert.notEqual(storedReset.tokenHash, resetToken, "database stores only a hash of the reset token");
   assert.deepEqual(await accountTokens.resetPassword({ token: resetToken, password: "integration-member-password-reset" }), { ok: true });
   assert.deepEqual(await accountTokens.resetPassword({ token: resetToken, password: "integration-member-password-reset" }), { ok: false, reason: "invalid_token" });
-  const afterReset = await prisma.user.findUniqueOrThrow({ where: { id: registration.user.id }, select: { sessionVersion: true } });
+  const afterReset = await prisma.user.findUniqueOrThrow({ where: { id: member.id }, select: { sessionVersion: true } });
   assert.equal(afterReset.sessionVersion, beforeReset.sessionVersion + 1);
   assert.equal((await users.authenticateUser({ email: memberEmail, password: "integration-member-password" })).ok, false);
   assert.equal((await users.authenticateUser({ email: memberEmail, password: "integration-member-password-reset" })).ok, true);
@@ -157,55 +139,33 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
   });
   assert.equal((await users.authenticateUser({ email: invitedEmail, password: "integration-invited-password" })).ok, true);
 
-  // An account someone else prepared with their own password must not keep that password.
-  const { hashPassword } = await import("@/lib/server/password");
-  const preparedAccount = await prisma.user.create({
-    data: { email: hijackEmail, passwordHash: hashPassword("stranger-chosen-password"), locale: "da" },
-  });
-  assert.deepEqual(await users.authenticateUser({ email: hijackEmail, password: "stranger-chosen-password" }), {
-    ok: false,
-    reason: "email_not_verified",
-  });
-  let ownerUrl: string | undefined;
-  await accountTokens.createEmailVerificationRequest({
-    userId: preparedAccount.id,
-    email: hijackEmail,
-    locale: "da",
-    sendEmail: async ({ verificationUrl: url }) => { ownerUrl = url; },
-  });
-  assert.ok(ownerUrl);
-  const ownerToken = new URL(ownerUrl).searchParams.get("token");
-  assert.ok(ownerToken);
-  assert.equal((await accountTokens.verifyEmailAddress({ token: ownerToken, password: "mailbox-owner-password" })).ok, true);
-  assert.equal((await users.authenticateUser({ email: hijackEmail, password: "stranger-chosen-password" })).ok, false);
-  assert.equal((await users.authenticateUser({ email: hijackEmail, password: "mailbox-owner-password" })).ok, true);
-
   // Account state is only revealed together with the correct password.
-  await prisma.user.update({ where: { id: preparedAccount.id }, data: { isActive: false } });
-  assert.deepEqual(await users.authenticateUser({ email: hijackEmail, password: "wrong-password" }), {
+  await prisma.user.update({ where: { id: member.id }, data: { isActive: false } });
+  assert.deepEqual(await users.authenticateUser({ email: memberEmail, password: "wrong-password" }), {
     ok: false,
     reason: "invalid_credentials",
   });
-  assert.deepEqual(await users.authenticateUser({ email: hijackEmail, password: "mailbox-owner-password" }), {
+  assert.deepEqual(await users.authenticateUser({ email: memberEmail, password: "integration-member-password-reset" }), {
     ok: false,
     reason: "deactivated_account",
   });
-  await prisma.user.update({ where: { id: preparedAccount.id }, data: { isActive: true } });
+  await prisma.user.update({ where: { id: member.id }, data: { isActive: true } });
 
   // The credentials path throttles by itself, also when the login form is bypassed.
   const clientHeaders = new Headers({ "x-forwarded-for": `test-client-${fixture}` });
   const attempt = (password: string, headers = clientHeaders) =>
-    authorizeCredentials({ email: hijackEmail, password, headers });
+    authorizeCredentials({ email: memberEmail, password, headers });
   assert.equal(
-    await attempt("mailbox-owner-password", new Headers({ cookie: "jobvej_kiosk=1" })),
+    await attempt("integration-member-password-reset", new Headers({ cookie: "jobvej_kiosk=1" })),
     null,
     "no sign-in on a kiosk",
   );
-  assert.equal((await attempt("mailbox-owner-password"))?.email, hijackEmail);
+  assert.equal((await attempt("integration-member-password-reset"))?.email, memberEmail);
+  assert.equal(await authorizeCredentials({ email: hijackEmail, password: "citizen-password-2026", headers: clientHeaders }), null, "no sign-in without staff rights");
   for (let guess = 0; guess < 9; guess += 1) {
     assert.equal(await attempt(`wrong-password-${guess}`), null);
   }
-  assert.equal(await attempt("mailbox-owner-password"), null, "attempt 11 is rejected even with the right password");
+  assert.equal(await attempt("integration-member-password-reset"), null, "attempt 11 is rejected even with the right password");
   await prisma.rateLimitBucket.deleteMany({ where: { key: { contains: fixture } } });
 
   // Deleting a person removes the address from the database and leaves similar addresses alone.
@@ -325,21 +285,6 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
   assert.deepEqual(await change("a-new-password-2026", "yet-another-password"), { ok: false, reason: "throttled" }, "attempt 6 is rejected");
   await prisma.rateLimitBucket.deleteMany({ where: { key: `auth-password-change:${holder.id}` } });
 
-  // Citizens can delete their own account with their password; administrators cannot.
-  const { deleteOwnAccount } = await import("@/lib/server/self-service-deletion");
-  assert.deepEqual(await deleteOwnAccount({ userId: holder.id, password: "not-the-password" }), {
-    ok: false,
-    reason: "wrong_password",
-  });
-  assert.deepEqual(await deleteOwnAccount({ userId: accepted.user.id, password: "integration-invited-password" }), {
-    ok: false,
-    reason: "not_allowed",
-  });
-  assert.equal(await prisma.user.count({ where: { id: { in: [holder.id, accepted.user.id] } } }), 2);
-  assert.deepEqual(await deleteOwnAccount({ userId: holder.id, password: "a-new-password-2026" }), { ok: true });
-  assert.equal(await prisma.user.count({ where: { id: holder.id } }), 0);
-  await prisma.rateLimitBucket.deleteMany({ where: { key: { startsWith: "auth-account-delete:" } } });
-
   // The superadmin role moves to another administrator, and there is always exactly one.
   const { transferSuperAdmin, listSuperAdminCandidates } = await import("@/lib/server/superadmin-transfer");
   const superadminCount = () => prisma.user.count({ where: { role: "superadmin" } });
@@ -347,7 +292,7 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
   const transfer = (targetUserId: string, password = "integration-superadmin-password") =>
     transferSuperAdmin({ actorUserId: setup.user.id, targetUserId, password });
   assert.deepEqual(await transfer(accepted.user.id, "not-the-password"), { ok: false, reason: "wrong_password" });
-  assert.deepEqual(await transfer(registration.user.id), { ok: false, reason: "ineligible" });
+  assert.deepEqual(await transfer(citizen.id), { ok: false, reason: "ineligible" });
   assert.deepEqual(await transfer(setup.user.id), { ok: false, reason: "ineligible" }, "not to oneself");
   assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: setup.user.id } })).role, "superadmin", "a failed transfer changes nothing");
   const before = await prisma.user.findMany({ where: { id: { in: [setup.user.id, accepted.user.id] } }, orderBy: { id: "asc" } });
@@ -437,32 +382,15 @@ test("database-backed account and invitation flows", { skip: !enabled }, async (
   await prisma.userInvitation.createMany({
     data: [invite("stale", 31), invite("recently-expired", 29), invite("accepted", 31, daysBefore(32))],
   });
-  const [staleEmail, recentEmail, waitingEmail, oldAdminEmail] = fixtureEmails.slice(10);
-  assert.ok(staleEmail && recentEmail && waitingEmail && oldAdminEmail);
-  const unconfirmed = (email: string, createdDaysAgo: number, role: "user" | "admin" = "user") =>
-    prisma.user.create({ data: { email, role, createdAt: daysBefore(createdDaysAgo) } });
-  const stale = await unconfirmed(staleEmail, 31);
-  await unconfirmed(recentEmail, 29);
-  const waiting = await unconfirmed(waitingEmail, 40);
-  await unconfirmed(oldAdminEmail, 40, "admin");
-  await prisma.userActionToken.create({
-    data: { userId: waiting.id, purpose: "email_verification", tokenHash: `waiting-${fixture}`, expiresAt: new Date(retentionNow.getTime() + 60 * 60 * 1000) },
-  });
-  await prisma.auditEvent.create({ data: { action: `security.stale-${fixture}`, entityType: "User", metadata: { email: staleEmail } } });
-  const unconfirmedLeft = () => prisma.user.count({ where: { email: { in: [staleEmail, recentEmail, waitingEmail, oldAdminEmail] } } });
   const remaining = async () => ({
     logs: await prisma.auditEvent.count({ where: { id: { in: [oldLog.id, recentLog.id] } } }),
     buckets: await prisma.rateLimitBucket.count({ where: { key: { in: bucketKeys } } }),
     invitations: await prisma.userInvitation.count({ where: { email: pendingEmail } }),
   });
 
-  assert.equal((await pruneExpiredData({ now: retentionNow, dryRun: true })).unconfirmedAccounts, 1);
-  assert.equal(await unconfirmedLeft(), 4, "a dry run deletes no accounts");
+  await pruneExpiredData({ now: retentionNow, dryRun: true });
   assert.deepEqual(await remaining(), { logs: 2, buckets: 2, invitations: 3 }, "a dry run deletes nothing");
-  assert.equal((await pruneExpiredData({ now: retentionNow, auditRetentionDays: 365 })).unconfirmedAccounts, 1);
-  assert.equal(await prisma.user.count({ where: { id: stale.id } }), 0, "an account unconfirmed for over 30 days is deleted");
-  assert.equal(await unconfirmedLeft(), 3, "recent, waiting for a valid link, and admin accounts are kept");
-  assert.equal(await prisma.auditEvent.count({ where: { action: `security.stale-${fixture}`, metadata: { path: ["email"], equals: staleEmail } } }), 0, "the log is cleaned like any deletion");
+  await pruneExpiredData({ now: retentionNow, auditRetentionDays: 365 });
   assert.deepEqual(await remaining(), { logs: 2, buckets: 1, invitations: 2 }, "an incident keeps old logs");
   await pruneExpiredData({ now: retentionNow });
   assert.deepEqual(await remaining(), { logs: 1, buckets: 1, invitations: 2 });
