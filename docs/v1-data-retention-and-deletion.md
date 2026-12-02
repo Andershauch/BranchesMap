@@ -45,7 +45,8 @@ Stored data:
 Retention rule for V1:
 
 - retain until the user deletes the account, asks for deletion, or support initiates an approved deletion
-- no automatic inactivity deletion is implemented in product code in V1
+- accounts whose email address was never confirmed are deleted 30 days after creation by the daily cleanup job; an account with a confirmation link that is still valid is kept, and so are admin and deactivated accounts
+- no automatic inactivity deletion of confirmed accounts is implemented in product code in V1
 - admin accounts must be reviewed manually and must not be shared accounts
 
 ### 3. Follows and saved searches
@@ -180,7 +181,7 @@ The following are still true in V1:
 - the cleanup job only runs against the production database
 - deletion does not reach copies outside the database: sent mail in Resend, platform logs in Vercel, and Neon history and snapshots until they expire
 - log rows about other people that a deleted administrator created (for example an invited address) remain until the 180-day limit
-- there is no rule yet for accounts that are never confirmed or no longer used
+- there is no rule yet for confirmed accounts that are no longer used
 - there is no formal legal workflow embedded in the product itself
 
 ## Required operational follow-up
