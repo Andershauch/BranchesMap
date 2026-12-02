@@ -182,7 +182,8 @@ export function MunicipalitySheet({
             : "bg-slate-950 text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] focus-visible:ring-offset-2"
         }`}
       >
-        {isFollowing ? copy.following : copy.follow}
+        {/* The profile page wording ("Følger"), not "already following", which read wrongly right after a click. */}
+        {isFollowing ? dictionary.municipalityPage.following : copy.follow}
       </button>
     </div>
   );

@@ -42,8 +42,7 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
   const [dictionary, user] = await Promise.all([getRuntimeDictionary(activeLocale), getCurrentUser()]);
   const copy = dictionary.loginPage;
   const search = await searchParams;
-  const redirectTo = normalizeRedirect(locale, getStringParam(search.redirectTo), `/${locale}/follows`);
-  const followMunicipality = getStringParam(search.followMunicipality);
+  const redirectTo = normalizeRedirect(locale, getStringParam(search.redirectTo), `/${locale}/admin`);
 
   if (user) {
     redirect(redirectTo);
@@ -51,15 +50,12 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
 
   const errorKey = getStringParam(search.error) as keyof typeof copy.errors | null;
   const errorMessage = errorKey ? copy.errors[errorKey] : null;
-  const registerHref = `/${locale}/register?redirectTo=${encodeURIComponent(redirectTo)}${followMunicipality ? `&followMunicipality=${encodeURIComponent(followMunicipality)}` : ""}`;
   const resetHref = `/${locale}/forgot-password`;
-  const notice = getStringParam(search.accountDeleted)
-    ? accountCopy.accountDeleted
-    : getStringParam(search.superadminTransferred)
-      ? accountCopy.superadminTransferred
-      : getStringParam(search.verified) || getStringParam(search.passwordReset)
-        ? accountCopy.accountReady
-        : null;
+  const notice = getStringParam(search.superadminTransferred)
+    ? accountCopy.superadminTransferred
+    : getStringParam(search.passwordReset)
+      ? accountCopy.accountReady
+      : null;
 
   return (
     <main
@@ -77,18 +73,12 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
         <section className="rounded-[2rem] border border-slate-900/10 bg-white/92 p-6 text-start shadow-[0_24px_80px_rgba(15,23,42,0.08)] sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-teal-700">{copy.eyebrow}</p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900">{copy.title}</h1>
-          <p className="mt-3 text-sm leading-6 text-slate-600">{followMunicipality ? copy.followIntro : copy.intro}</p>
+          <p className="mt-3 text-sm leading-6 text-slate-600">{copy.intro}</p>
 
           {notice ? (
             <p role="status" className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
               {notice}
             </p>
-          ) : null}
-
-          {followMunicipality ? (
-            <div className="mt-4 inline-flex rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-800">
-              {copy.followBadge}
-            </div>
           ) : null}
 
           {errorMessage ? (
@@ -100,7 +90,6 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
           <form action={loginAction} className="mt-6 grid gap-4">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="redirectTo" value={redirectTo} />
-            {followMunicipality ? <input type="hidden" name="followMunicipality" value={followMunicipality} /> : null}
 
             <label className="grid gap-2 text-sm font-medium text-slate-700">
               {copy.email}
@@ -135,13 +124,6 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
               {copy.submit}
             </button>
           </form>
-        </section>
-
-        <section className="rounded-[1.6rem] border border-slate-900/10 bg-white/88 p-5 text-start text-sm text-slate-700 shadow-[0_18px_60px_rgba(15,23,42,0.06)]">
-          <span>{copy.registerPrompt}</span>{" "}
-          <Link href={registerHref} className="font-semibold text-slate-900 underline-offset-4 hover:underline">
-            {copy.registerLink}
-          </Link>
         </section>
       </div>
     </main>

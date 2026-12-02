@@ -26,49 +26,15 @@ export async function hasSuperAdminAccount() {
   return count > 0;
 }
 
-/**
- * Public registration stores no password. The password is chosen when the
- * mailbox owner confirms the address, so a stranger who registers someone
- * else's email can never sign in to that account.
- */
-export async function registerUser({
-  email,
-  name,
-  locale,
-}: {
-  email: string;
-  name?: string;
-  locale: string;
-}) {
-  const normalizedEmail = normalizeEmail(email);
-  const existingUser = await prisma.user.findUnique({ where: { email: normalizedEmail } });
-
-  if (existingUser) {
-    return { ok: false as const, reason: "email_taken" };
-  }
-
-  const user = await prisma.user.create({
-    data: {
-      email: normalizedEmail,
-      passwordHash: null,
-      name: name?.trim() || null,
-      locale,
-      role: "user",
-      emailVerifiedAt: null,
-    },
-  });
-
-  return { ok: true as const, user };
-}
-
 export async function authenticateUser({ email, password }: { email: string; password: string }) {
   const normalizedEmail = normalizeEmail(email);
   const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
 
   const passwordMatches = verifyPassword(password, user?.passwordHash ?? placeholderPasswordHash);
 
-  // Account state is only revealed to someone who knows the password.
-  if (!user?.passwordHash || !passwordMatches) {
+  // Account state is only revealed to someone who knows the password. Only staff can sign in;
+  // an account without staff rights is treated exactly like a wrong password.
+  if (!user?.passwordHash || !passwordMatches || user.role === "user") {
     return {
       ok: false as const,
       reason: "invalid_credentials" as const,
@@ -184,8 +150,6 @@ export type AdminUserListItem = {
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
-  savedSearchCount: number;
-  followCount: number;
 };
 
 /** Counts every account, independently of search and paging. */
@@ -249,12 +213,6 @@ export async function listUsersForAdmin({
         isActive: true,
         createdAt: true,
         updatedAt: true,
-        _count: {
-          select: {
-            savedSearches: true,
-            searchFollows: true,
-          },
-        },
       },
     }),
   ]);
@@ -274,8 +232,6 @@ export async function listUsersForAdmin({
       isActive: row.isActive,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
-      savedSearchCount: row._count.savedSearches,
-      followCount: row._count.searchFollows,
     })) as AdminUserListItem[],
   };
 }

@@ -81,7 +81,7 @@ export type Dictionary = {
     follows: string;
     admin: string;
     login: string;
-    register: string;
+    staffLogin: string;
     logout: string;
     signedInAs: string;
     language: string;
@@ -92,13 +92,6 @@ export type Dictionary = {
     installManual: string;
     installUnavailableDev: string;
     installed: string;
-  };
-  authStatus: {
-    signedInAs: string;
-    savedSearches: string;
-    login: string;
-    register: string;
-    logout: string;
   };
   mapControls: {
     zoomIn: string;
@@ -138,78 +131,19 @@ export type Dictionary = {
     minutes: string;
     note: string;
   };
-  followsPage: {
-    eyebrow: string;
-    title: string;
-    intro: string;
-    emptyTitle: string;
-    emptyBody: string;
-    goToMap: string;
-    openMunicipality: string;
-    remove: string;
-    markSeen: string;
-    created: string;
-    checked: string;
-    notChecked: string;
-    newUpdate: string;
-    updateFound: string;
-    updateSeen: string;
-    signedInAs: string;
-    active: string;
-    inactive: string;
-    municipalityFallback: string;
-  };
   loginPage: {
     eyebrow: string;
     title: string;
     intro: string;
-    followIntro: string;
     email: string;
     password: string;
     submit: string;
-    registerPrompt: string;
-    registerLink: string;
     back: string;
-    followBadge: string;
     errors: {
       missing_fields: string;
       invalid_credentials: string;
       deactivated_account: string;
     };
-  };
-  registerPage: {
-    eyebrow: string;
-    title: string;
-    intro: string;
-    followIntro: string;
-    name: string;
-    email: string;
-    password: string;
-    passwordHint: string;
-    submit: string;
-    loginPrompt: string;
-    loginLink: string;
-    back: string;
-    followBadge: string;
-    errors: {
-      missing_fields: string;
-      email_taken: string;
-      weak_password: string;
-      unknown: string;
-    };
-  };
-  savedSearchesPage: {
-    eyebrow: string;
-    title: string;
-    intro: string;
-    emptyTitle: string;
-    emptyBody: string;
-    goToMap: string;
-    openMunicipality: string;
-    remove: string;
-    created: string;
-    signedInAs: string;
-    municipalityFallback: string;
   };
   adminHomeMap: {
     title: string;

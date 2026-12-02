@@ -62,7 +62,7 @@ export async function planAccountDeletion({
       email: true,
       role: true,
       createdAt: true,
-      _count: { select: { savedSearches: true, searchFollows: true, invitations: true } },
+      _count: { select: { invitations: true } },
     },
   });
   const [invitationsToAddress, auditEventsRedacted, rateLimitBucketsDeleted] = await Promise.all([
@@ -77,8 +77,6 @@ export async function planAccountDeletion({
       ? { id: user.id, email: user.email, role: user.role, createdAt: user.createdAt }
       : null,
     impact: {
-      savedSearchesDeleted: user?._count.savedSearches ?? 0,
-      searchFollowsDeleted: user?._count.searchFollows ?? 0,
       sentInvitationsDeleted: user?._count.invitations ?? 0,
       invitationsToAddressDeleted: invitationsToAddress,
       auditEventsRedacted,

@@ -14,10 +14,10 @@ async function signIn(page: import("@playwright/test").Page, email: string) {
   await expect(emailInput).toHaveValue(email);
   await expect(passwordInput).toHaveValue(password);
   await page.getByRole("button", { name: "Log ind" }).click();
-  await expect(page).toHaveURL(/\/da\/follows$/);
+  await expect(page).toHaveURL(/\/da\/admin$/);
 }
 
-test("a member can reset a password once using a valid reset link", async ({ page }) => {
+test("a staff member can reset a password once using a valid reset link", async ({ page }) => {
   const resetToken = "e2e-password-reset-token-2026";
   await page.goto(`/da/reset-password?token=${resetToken}`);
   // The reset page is the first form in this suite that submits immediately
@@ -33,7 +33,7 @@ test("a member can reset a password once using a valid reset link", async ({ pag
   await page.locator('input[name="email"]').fill("password-reset@e2e.branchesmap.test");
   await page.locator('input[name="password"]').fill("Password-after-reset-2026");
   await page.getByRole("button", { name: "Log ind" }).click();
-  await expect(page).toHaveURL(/\/da\/follows$/);
+  await expect(page).toHaveURL(/\/da\/admin$/);
 
   await page.goto(`/da/reset-password?token=${resetToken}`);
   await page.locator('input[name="password"]').fill("Another-password-after-reset-2026");
@@ -44,19 +44,37 @@ test("a member can reset a password once using a valid reset link", async ({ pag
   await expect(resetError).toContainText("Linket er ugyldigt eller udløbet");
 });
 
-test("a member can sign in and sign out", async ({ page }) => {
-  await signIn(page, "member@e2e.branchesmap.test");
+test("a staff member can sign in and sign out", async ({ page }) => {
+  await signIn(page, "admin@e2e.branchesmap.test");
+  await page.waitForLoadState("networkidle");
   await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("button", { name: "Log ud" }).click();
+  // The admin area has its own sign-out button; this is the one in the menu.
+  await page.getByRole("complementary").getByRole("button", { name: "Log ud" }).click();
   await expect(page).toHaveURL(/\/da(?:\?.*)?$/);
   await page.goto("/da/login");
   await expect(page.getByRole("heading", { name: "Log ind" })).toBeVisible();
 });
 
-test("a member cannot enter the admin area", async ({ page }) => {
-  await signIn(page, "member@e2e.branchesmap.test");
-  await page.goto("/da/admin");
-  await expect(page).toHaveURL(/\/da\/follows$/);
+test("an account without staff rights cannot sign in", async ({ page }) => {
+  await page.goto("/da/login");
+  await page.waitForLoadState("networkidle");
+  await page.locator('input[name="email"]').fill("member@e2e.branchesmap.test");
+  await page.locator('input[name="password"]').fill(password);
+  await page.getByRole("button", { name: "Log ind" }).click();
+  await expect(page).toHaveURL(/\/da\/login\?error=invalid_credentials/);
+});
+
+test("nobody can register, and visitors only see a discreet staff login", async ({ page }) => {
+  for (const path of ["/da/register", "/da/verify-email", "/da/verify-email/confirm"]) {
+    expect((await page.goto(path))?.status(), path).toBe(404);
+  }
+
+  await page.goto("/da");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByRole("link", { name: "Medarbejderlogin" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Opret bruger" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Følger" })).toBeVisible();
 });
 
 test("an admin cannot enter superadmin user management", async ({ page }) => {
@@ -86,7 +104,7 @@ test("a superadmin can revoke a pending invitation", async ({ page }) => {
   await expect(page.getByText(/Invitationen er ugyldig/)).toBeVisible();
 });
 
-test("a member can change the password while signed in", async ({ page }) => {
+test("a staff member can change the password while signed in", async ({ page }) => {
   const email = "account-change@e2e.branchesmap.test";
   const newPassword = "Changed-account-password-2026";
   await signIn(page, email);
@@ -110,24 +128,6 @@ test("a member can change the password while signed in", async ({ page }) => {
   await page.locator('input[name="password"]').fill(newPassword);
   await page.getByRole("button", { name: "Log ind" }).click();
   await expect(page).toHaveURL(/\/da\/account$/);
-});
-
-test("a member can delete their own account", async ({ page }) => {
-  const email = "self-delete@e2e.branchesmap.test";
-  await signIn(page, email);
-  await page.goto("/da/account");
-  await page.waitForLoadState("networkidle");
-  await page.locator('input[name="deletePassword"]').fill(password);
-  await page.locator('input[name="confirmDeletion"]').check();
-  await page.getByRole("button", { name: "Slet min konto permanent" }).click();
-  await expect(page).toHaveURL(/\/da\/login\?accountDeleted=1$/);
-  await expect(page.getByRole("status")).toContainText("Din konto er slettet");
-
-  await page.waitForLoadState("networkidle");
-  await page.locator('input[name="email"]').fill(email);
-  await page.locator('input[name="password"]').fill(password);
-  await page.getByRole("button", { name: "Log ind" }).click();
-  await expect(page).toHaveURL(/\/da\/login\?error=invalid_credentials/);
 });
 
 test("the superadmin role can be transferred and handed back", async ({ page, context }) => {
@@ -263,24 +263,8 @@ test("an invited admin can accept the invitation only once", async ({ page }) =>
   await expect(page.getByText(/Invitationen er ugyldig/)).toBeVisible();
 });
 
-test("email verification is required before a new member can sign in", async ({ page }) => {
-  await page.goto("/da/login");
-  await page.waitForLoadState("networkidle");
-  await page.locator('input[name="email"]').fill("unverified-login@e2e.branchesmap.test");
-  await page.locator('input[name="password"]').fill(password);
-  await page.getByRole("button", { name: "Log ind" }).click();
-  await expect(page).toHaveURL(/\/da\/verify-email\?sent=1(?:&.*)?$/);
-
-  await page.goto("/da/verify-email/confirm?token=e2e-email-verify-token-2026");
-  await page.waitForLoadState("networkidle");
-  await page.locator('input[name="password"]').fill(password);
-  await page.getByRole("button", { name: "Bekræft min e-mail" }).click();
-  await expect(page).toHaveURL(/\/da\/login\?verified=1/);
-  await signIn(page, "pending-verify@e2e.branchesmap.test");
-});
-
 test("a kiosk signs out an existing session and offers no sign-in", async ({ page }) => {
-  await signIn(page, "member@e2e.branchesmap.test");
+  await signIn(page, "admin@e2e.branchesmap.test");
 
   await page.goto("/da?kiosk=1");
   await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();

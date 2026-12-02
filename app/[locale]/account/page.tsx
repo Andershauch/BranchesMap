@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { getAccountCopy } from "@/lib/i18n/account-copy";
 import { isRtlLocale, isValidLocale, type AppLocale } from "@/lib/i18n/config";
-import { changePasswordAction, deleteAccountAction } from "@/lib/server/account-actions";
+import { changePasswordAction } from "@/lib/server/account-actions";
 import { requireCurrentUser } from "@/lib/server/auth";
 
 export const dynamic = "force-dynamic";
@@ -34,14 +34,6 @@ export default async function AccountPage({ params, searchParams }: Props) {
   };
   const errorKey = typeof search.error === "string" ? search.error : "";
   const errorMessage = Object.hasOwn(errors, errorKey) ? errors[errorKey] : null;
-  const deleteErrors: Record<string, string> = {
-    unconfirmed: copy.deleteUnconfirmed,
-    wrong_password: copy.wrongPassword,
-    throttled: copy.throttled,
-    not_allowed: copy.deleteAdminNotice,
-  };
-  const deleteErrorKey = typeof search.deleteError === "string" ? search.deleteError : "";
-  const deleteError = Object.hasOwn(deleteErrors, deleteErrorKey) ? deleteErrors[deleteErrorKey] : null;
   const inputClass = "rounded-2xl border border-slate-300 px-4 py-3 text-base";
 
   return (
@@ -72,33 +64,6 @@ export default async function AccountPage({ params, searchParams }: Props) {
           </label>
           <button className="rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white">{copy.submit}</button>
         </form>
-        <section aria-labelledby="delete-account" className="grid gap-3 border-t border-slate-200 pt-5">
-          <h2 id="delete-account" className="text-lg font-semibold">{copy.deleteHeading}</h2>
-          {user.role !== "user" ? (
-            <p className="text-sm leading-6 text-slate-600">{copy.deleteAdminNotice}</p>
-          ) : (
-            <>
-              <p className="text-sm leading-6 text-slate-600">{copy.deleteIntro}</p>
-              {deleteError ? (
-                <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{deleteError}</p>
-              ) : null}
-              <form action={deleteAccountAction} className="grid gap-4">
-                <input type="hidden" name="locale" value={locale} />
-                <label className="grid gap-2 text-sm font-medium">
-                  {copy.deletePassword}
-                  <input type="password" name="deletePassword" required autoComplete="current-password" className={inputClass} />
-                </label>
-                <label className="flex items-start gap-3 text-sm">
-                  <input type="checkbox" name="confirmDeletion" value="yes" required className="mt-1" />
-                  <span>{copy.deleteConfirm}</span>
-                </label>
-                <button className="rounded-full border border-rose-300 bg-rose-50 px-5 py-3 text-sm font-semibold text-rose-800">
-                  {copy.deleteSubmit}
-                </button>
-              </form>
-            </>
-          )}
-        </section>
         <Link href={`/${locale}`} className="text-sm font-semibold underline">{copy.back}</Link>
       </section>
     </main>

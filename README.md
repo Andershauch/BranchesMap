@@ -20,7 +20,7 @@ Appen kører som en `Next.js` App Router-løsning med tre primære lag:
 - `app/` leverer ruter, layouts og server-renderede entrypoints
 - `components/` leverer den interaktive klientoplevelse, herunder kort, sheets og kiosk-adfærd
 - `lib/server/` samler auth, origin checks, sikkerhedsheaders, persistence, rate limiting og integrationslogik
-- `prisma/` definerer persistence-modellen for brugere, follows, saved searches, audit og rate-limit buckets
+- `prisma/` definerer persistence-modellen for medarbejderkonti, invitationer, importerede tal, audit og rate-limit buckets
 - `scripts/` håndterer import, dataklargøring og operationelle hjælpekommandoer uden for runtime-pathen
 
 V1-arkitekturen kan læses som fem konkrete spor:
@@ -177,7 +177,7 @@ Se [docs/admin-system-text-workflow.md](docs/admin-system-text-workflow.md) for 
 
 ## Fulgte kommuner
 
-Fulgte kommuner gemmes **kun i den enkeltes browser** (`localStorage`). Der oprettes ingen konto, og serveren ved ikke, hvem der følger hvad. Browseren husker, hvilken version af en kommunes tal den sidst så, og sammenligner med de versioner, serveren offentliggør på `GET /api/municipality-versions`. Er de forskellige, markeres kommunen med Ny opdatering. Listen vises på `/{locale}/follows`, hvor man også kan rydde alle sine data. På kiosken er det slået fra, fordi flere deler skærmen.
+Fulgte kommuner gemmes **kun i den enkeltes browser** (`localStorage`). Der findes ingen borgerkonti: man kan ikke oprette sig, og serveren ved ikke, hvem der følger hvad. Kun medarbejdere har konti (inviteret af superadmin) og logger ind via det diskrete link i menuen. Browseren husker, hvilken version af en kommunes tal den sidst så, og sammenligner med de versioner, serveren offentliggør på `GET /api/municipality-versions`. Er de forskellige, markeres kommunen med Ny opdatering. Listen vises på `/{locale}/follows`, hvor man også kan rydde alle sine data. På kiosken er det slået fra, fordi flere deler skærmen.
 
 ## Follow checks (udfaset)
 

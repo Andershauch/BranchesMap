@@ -233,16 +233,13 @@ export function AppMenu({
               </button>
             </form>
           ) : (
-            <div className="grid gap-1">
-              <MenuLink href={`/${locale}/login`} label={copy.login} onClick={closeMenu} />
-              <Link
-                href={`/${locale}/register`}
-                onClick={closeMenu}
-                className="mt-2 rounded-full bg-[var(--md-sys-color-primary)] px-4 py-3 text-center text-sm font-semibold text-[var(--md-sys-color-on-primary)] transition hover:opacity-95"
-              >
-                {copy.register}
-              </Link>
-            </div>
+            <Link
+              href={`/${locale}/login`}
+              onClick={closeMenu}
+              className="block rounded-xl px-3 py-2 text-start text-xs font-medium text-[var(--md-sys-color-on-surface-variant)] underline-offset-4 transition hover:underline"
+            >
+              {copy.staffLogin}
+            </Link>
           )}
         </div>
       </aside>

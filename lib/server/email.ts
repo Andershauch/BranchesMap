@@ -108,30 +108,6 @@ export async function sendUserInvitationEmail({
   await sendAccountLinkEmail({ to, url: inviteUrl, subject, intro, cta, fallback });
 }
 
-export async function sendEmailVerificationEmail({
-  to,
-  verificationUrl,
-  locale,
-}: {
-  to: string;
-  verificationUrl: string;
-  locale: string;
-}) {
-  const danish = locale === "da";
-  await sendAccountLinkEmail({
-    to,
-    url: verificationUrl,
-    subject: danish ? "Bekræft din e-mail til JOBVEJ" : "Verify your JOBVEJ email",
-    intro: danish
-      ? "Bekræft din e-mailadresse for at aktivere din JOBVEJ-konto. Linket udløber om 24 timer."
-      : "Verify your email address to activate your JOBVEJ account. This link expires in 24 hours.",
-    cta: danish ? "Bekræft e-mail" : "Verify email",
-    fallback: danish
-      ? "Hvis knappen ikke virker, kan du kopiere dette link ind i din browser:"
-      : "If the button does not work, copy this link into your browser:",
-  });
-}
-
 export async function sendPasswordResetEmail({
   to,
   resetUrl,

@@ -32,15 +32,11 @@ const editableAppTextGroups = [
   "labels",
   "industries",
   "menu",
-  "authStatus",
   "mapControls",
   "pwa",
   "sheet",
   "travel",
-  "followsPage",
   "loginPage",
-  "registerPage",
-  "savedSearchesPage",
 ] as const;
 
 const editableAppTextGroupSet = new Set<string>(editableAppTextGroups);

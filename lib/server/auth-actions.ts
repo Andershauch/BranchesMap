@@ -18,20 +18,17 @@ import {
   parseSafeRedirectPath,
 } from "@/lib/server/input-validation";
 import { recordSecurityEvent } from "@/lib/server/security-events";
-import { authenticateUser, registerUser } from "@/lib/server/users";
-import { createEmailVerificationRequest, requestEmailVerification } from "@/lib/server/account-tokens";
+import { authenticateUser } from "@/lib/server/users";
 
 /**
- * Server actions for login, registration, and logout flows.
+ * Server actions for staff sign-in and sign-out. There is no registration:
+ * only people the superadmin has invited can have an account.
  *
  * These actions are responsible for:
  * - parsing untrusted form input
  * - applying auth-specific rate limits
  * - recording audit and security events
  * - preserving safe post-auth redirects
- *
- * They intentionally redirect on both success and failure so user-facing auth
- * pages can stay simple and locale-aware.
  */
 function withParams(pathname: string, params: Record<string, string | null | undefined>) {
   const search = new URLSearchParams();
@@ -71,12 +68,11 @@ function consumeAuthAttemptLimit(namespace: string, email: string, requestHeader
 
 export async function loginAction(formData: FormData) {
   // Login is throttled on both IP and email dimensions to make low-volume abuse
-  // more expensive without blocking normal reception traffic.
+  // more expensive.
   const locale = parseLocaleValue(formData.get("locale"));
-  const redirectTo = parseSafeRedirectPath(locale, formData.get("redirectTo"), `/${locale}/follows`);
+  const redirectTo = parseSafeRedirectPath(locale, formData.get("redirectTo"), `/${locale}/admin`);
   const email = parseNormalizedEmail(formData.get("email"));
   const password = parseOptionalString(formData.get("password"));
-  const followMunicipality = parseOptionalString(formData.get("followMunicipality"));
   const requestHeaders = await getAuthRequestHeaders();
   const clientIp = getRateLimitClientIp(requestHeaders);
   const throttle = await consumeAuthAttemptLimit("auth-login", email, requestHeaders);
@@ -92,13 +88,7 @@ export async function loginAction(formData: FormData) {
       },
     });
 
-    redirect(
-      withParams(`/${locale}/login`, {
-        error: "invalid_credentials",
-        redirectTo,
-        followMunicipality,
-      }),
-    );
+    redirect(withParams(`/${locale}/login`, { error: "invalid_credentials", redirectTo }));
   }
 
   if (!email || !password) {
@@ -112,26 +102,11 @@ export async function loginAction(formData: FormData) {
         ip: clientIp,
       },
     });
-    redirect(
-      withParams(`/${locale}/login`, {
-        error: "missing_fields",
-        redirectTo,
-        followMunicipality,
-      }),
-    );
+    redirect(withParams(`/${locale}/login`, { error: "missing_fields", redirectTo }));
   }
 
   const user = await authenticateUser({ email, password });
   if (!user.ok) {
-    if (user.reason === "email_not_verified") {
-      try {
-        await requestEmailVerification({ email, locale, redirectTo, followMunicipality: followMunicipality ?? undefined });
-      } catch {
-        await recordSecurityEvent({ action: "auth_verification_email_failed", entityType: "User", metadata: { flow: "login" } });
-      }
-      redirect(withParams(`/${locale}/verify-email`, { sent: "1", redirectTo, followMunicipality }));
-    }
-
     await recordSecurityEvent({
       action: "auth_failure",
       entityType: "User",
@@ -142,11 +117,11 @@ export async function loginAction(formData: FormData) {
         ip: clientIp,
       },
     });
+    // An account that was never confirmed looks like a wrong password: nobody signs up any more.
     redirect(
       withParams(`/${locale}/login`, {
-        error: user.reason,
+        error: user.reason === "email_not_verified" ? "invalid_credentials" : user.reason,
         redirectTo,
-        followMunicipality,
       }),
     );
   }
@@ -159,126 +134,11 @@ export async function loginAction(formData: FormData) {
     metadata: { locale },
   });
 
-  const finalRedirect = redirectTo;
-
   await signIn("credentials", {
     email,
     password,
-    redirectTo: finalRedirect,
+    redirectTo,
   });
-}
-
-export async function registerAction(formData: FormData) {
-  // Registration follows the same pattern as login so security monitoring can
-  // reason about auth flows consistently.
-  const locale = parseLocaleValue(formData.get("locale"));
-  const redirectTo = parseSafeRedirectPath(locale, formData.get("redirectTo"), `/${locale}/follows`);
-  const email = parseNormalizedEmail(formData.get("email"));
-  const name = parseOptionalString(formData.get("name"));
-  const followMunicipality = parseOptionalString(formData.get("followMunicipality"));
-  const requestHeaders = await getAuthRequestHeaders();
-  const clientIp = getRateLimitClientIp(requestHeaders);
-  const throttle = await consumeAuthAttemptLimit("auth-register", email, requestHeaders);
-
-  if (!throttle.allowed) {
-    await recordSecurityEvent({
-      action: "auth_throttled",
-      entityType: "User",
-      metadata: {
-        flow: "register",
-        email,
-        ip: clientIp,
-      },
-    });
-    redirect(
-      withParams(`/${locale}/register`, {
-        error: "unknown",
-        redirectTo,
-        followMunicipality,
-      }),
-    );
-  }
-
-  if (!email) {
-    await recordSecurityEvent({
-      action: "auth_failure",
-      entityType: "User",
-      metadata: {
-        flow: "register",
-        reason: "missing_fields",
-        email,
-        ip: clientIp,
-      },
-    });
-    redirect(
-      withParams(`/${locale}/register`, {
-        error: "missing_fields",
-        redirectTo,
-        followMunicipality,
-      }),
-    );
-  }
-
-  const result = await registerUser({
-    email,
-    name: name ?? undefined,
-    locale,
-  });
-
-  if (!result.ok) {
-    if (result.reason === "email_taken") {
-      try {
-        await requestEmailVerification({ email, locale, redirectTo, followMunicipality: followMunicipality ?? undefined });
-      } catch {
-        await recordSecurityEvent({ action: "auth_verification_email_failed", entityType: "User", metadata: { flow: "duplicate_registration" } });
-      }
-      redirect(withParams(`/${locale}/verify-email`, { sent: "1", redirectTo, followMunicipality }));
-    }
-
-    await recordSecurityEvent({
-      action: "auth_failure",
-      entityType: "User",
-      metadata: {
-        flow: "register",
-        reason: result.reason,
-        email,
-        ip: clientIp,
-      },
-    });
-    redirect(
-      withParams(`/${locale}/register`, {
-        error: result.reason,
-        redirectTo,
-        followMunicipality,
-      }),
-    );
-  }
-
-  await recordAuditEvent({
-    userId: result.user.id,
-    action: "auth.registration_requested",
-    entityType: "User",
-    entityId: result.user.id,
-    metadata: { locale },
-  });
-
-  try {
-    await createEmailVerificationRequest({
-      userId: result.user.id,
-      email: result.user.email,
-      locale,
-      redirectTo,
-      followMunicipality: followMunicipality ?? undefined,
-    });
-  } catch {
-    await recordSecurityEvent({
-      action: "auth_verification_email_failed",
-      entityType: "User",
-      metadata: { userId: result.user.id, flow: "register" },
-    });
-  }
-
-  redirect(withParams(`/${locale}/verify-email`, { sent: "1", redirectTo, followMunicipality }));
 }
 
 export async function logoutAction(formData: FormData) {

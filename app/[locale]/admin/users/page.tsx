@@ -66,8 +66,6 @@ function getCopy(locale: AppLocale) {
       locale: "Sprog",
       createdDate: "Oprettet",
       updated: "Opdateret",
-      savedSearches: "Gemte søgninger",
-      follows: "Follows",
       promoteAdmin: "Gør til admin",
       demoteAdmin: "Fjern admin",
       deactivateUser: "Deaktiver bruger",
@@ -137,8 +135,6 @@ function getCopy(locale: AppLocale) {
     locale: "Locale",
     createdDate: "Created",
     updated: "Updated",
-    savedSearches: "Saved searches",
-    follows: "Follows",
     promoteAdmin: "Promote to admin",
     demoteAdmin: "Remove admin",
     deactivateUser: "Deactivate user",
@@ -244,7 +240,7 @@ export default async function AdminUsersPage({ params, searchParams }: PageProps
     >
       <form
         action={createUserInvitationAction}
-        className="grid gap-3 rounded-[1.4rem] border border-slate-900/10 bg-slate-50/80 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_12rem_10rem_auto]"
+        className="grid gap-3 rounded-[1.4rem] border border-slate-900/10 bg-slate-50/80 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_10rem_auto]"
       >
         <input type="hidden" name="pageLocale" value={pageLocale} />
         <input type="hidden" name="query" value={query} />
@@ -266,17 +262,8 @@ export default async function AdminUsersPage({ params, searchParams }: PageProps
             className="rounded-xl border border-slate-300 bg-white px-3 py-3 outline-none transition focus:border-teal-500"
           />
         </label>
-        <label className="flex flex-col gap-2 text-sm font-medium text-slate-700">
-          <span>{text.createRole}</span>
-          <select
-            name="role"
-            defaultValue="user"
-            className="rounded-xl border border-slate-300 bg-white px-3 py-3 outline-none transition focus:border-teal-500"
-          >
-            <option value="user">{text.roleUser}</option>
-            <option value="admin">{text.roleAdmin}</option>
-          </select>
-        </label>
+        {/* Only staff have accounts, so everyone invited here becomes an administrator. */}
+        <input type="hidden" name="role" value="admin" />
         <label className="flex flex-col gap-2 text-sm font-medium text-slate-700">
           <span>{text.locale}</span>
           <select
@@ -441,12 +428,6 @@ export default async function AdminUsersPage({ params, searchParams }: PageProps
                 </p>
                 <p>
                   <span className="font-semibold text-slate-900">{text.updated}:</span> {formatDate(user.updatedAt, pageLocale)}
-                </p>
-                <p>
-                  <span className="font-semibold text-slate-900">{text.savedSearches}:</span> {user.savedSearchCount}
-                </p>
-                <p>
-                  <span className="font-semibold text-slate-900">{text.follows}:</span> {user.followCount}
                 </p>
               </div>
 
