@@ -59,7 +59,11 @@ The v3 integration has been live on `main` and in production since the staging r
 
 The daily GitHub Actions workflow runs `npm run jobindsats:daily` on Windows, then persists the mapped municipality snapshots. For a controlled check, query metadata or request one municipality into a temporary output folder before running a full import. The import is idempotent by municipality, source, table, and period.
 
-Do not replace the existing StatBank estimate path solely because Jobindsats has the more recent API. The Jobindsats snapshot is a separate signal; the app must show source and period clearly and must not present aggregate counts as specific live vacancies.
+The StatBank estimate path is no longer used by the public data (since 2026-12-02, PR #14); `ENABLE_LIVE_JOB_ESTIMATES` is `false` and the `/api/jobs` route and `lib/server/statbank-jobs.ts` remain only as unused code. The Jobindsats snapshot is the only source of figures; the app must show source and period clearly and must not present aggregate counts as specific live vacancies.
+
+## Industry counts (2026-12-02)
+
+Industry counts come from the 23 occupational areas (level 1 of the ESCOSTAR hierarchy), not from summing all levels. A check of the stored data found that the old sum was 2.1–2.8 times the total in all 43 municipalities. After the change the industries cover 83–99 % of the total (average 94 %). The import logs, per municipality, how much of the total the areas cover and how much is shown as an industry. Details: `docs/jobindsats-v1-product-logic.md`.
 
 ## Follow-up
 
