@@ -143,6 +143,9 @@ export const arDictionary: Dictionary = {
     approx: "تقريباً",
     minutes: "دقيقة بالسيارة",
     note: "تقدير V1 لمنطقة البلدية. يمكن ربط عناوين الوظائف الدقيقة لاحقاً.",
+    kioskPrefix: "وقت القيادة المقدر من هنا:",
+    kioskNote: "يرجى ملاحظة أن المسافة تقديرية من هنا إلى وسط البلدية المختارة.",
+    kioskAnd: "و",
   },
   loginPage: {
     eyebrow: "المرحلة 2",

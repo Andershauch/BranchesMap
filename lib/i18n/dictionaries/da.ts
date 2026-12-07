@@ -143,6 +143,9 @@ export const daDictionary: Dictionary = {
     approx: "ca.",
     minutes: "min i bil",
     note: "V1-estimat til kommuneområde. Præcise jobadresser kan kobles på senere.",
+    kioskPrefix: "Beregnet rejsetid i bil herfra:",
+    kioskNote: "Bemærk at afstanden er et estimat herfra, til midten af den valgte kommune.",
+    kioskAnd: "og",
   },
   loginPage: {
     eyebrow: "Beta",

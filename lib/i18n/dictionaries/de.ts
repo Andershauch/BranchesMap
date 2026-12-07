@@ -143,6 +143,9 @@ export const deDictionary: Dictionary = {
     approx: "ca.",
     minutes: "Min. mit dem Auto",
     note: "V1-Schätzung zum Gemeindegebiet. Präzise Job-Adressen können später angebunden werden.",
+    kioskPrefix: "Geschätzte Fahrzeit mit dem Auto von hier:",
+    kioskNote: "Beachte, dass die Entfernung eine Schätzung von hier bis zur Mitte der gewählten Gemeinde ist.",
+    kioskAnd: "und",
   },
   loginPage: {
     eyebrow: "Beta",
