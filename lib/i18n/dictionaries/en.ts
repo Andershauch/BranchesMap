@@ -143,6 +143,9 @@ export const enDictionary: Dictionary = {
     approx: "approx.",
     minutes: "min by car",
     note: "V1 estimate to the municipality area. Precise job addresses can be connected later.",
+    kioskPrefix: "Estimated driving time from here:",
+    kioskNote: "Note that the distance is an estimate from here to the centre of the selected municipality.",
+    kioskAnd: "and",
   },
   loginPage: {
     eyebrow: "Beta",

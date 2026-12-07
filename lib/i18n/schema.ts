@@ -132,6 +132,9 @@ export type Dictionary = {
     approx: string;
     minutes: string;
     note: string;
+    kioskPrefix: string;
+    kioskNote: string;
+    kioskAnd: string;
   };
   loginPage: {
     eyebrow: string;

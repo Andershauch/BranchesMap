@@ -143,6 +143,9 @@ export const plDictionary: Dictionary = {
     approx: "ok.",
     minutes: "min samochodem",
     note: "Szacunek V1 dla obszaru gminy. Precyzyjne adresy miejsc pracy zostaną podłączone później.",
+    kioskPrefix: "Szacowany czas dojazdu samochodem stąd:",
+    kioskNote: "Pamiętaj, że odległość jest szacunkiem stąd do środka wybranej gminy.",
+    kioskAnd: "i",
   },
   loginPage: {
     eyebrow: "Faza 2",

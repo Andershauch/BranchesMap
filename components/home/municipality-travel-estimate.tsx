@@ -48,22 +48,6 @@ function formatMinutes(minutes: number, locale: AppLocale) {
   return rounded < 60 ? `${rounded}` : `${Math.floor(rounded / 60)}${hourSymbol} ${rounded % 60 || ""}`.trim();
 }
 
-function getKioskTravelCopy(locale: AppLocale) {
-  if (locale === "da") {
-    return {
-      prefix: "Beregnet rejsetid i bil herfra:",
-      note: "Fast V1-estimat fra receptionens placering til kommuneområdet.",
-      and: "og",
-    };
-  }
-
-  return {
-    prefix: "Estimated driving time from here:",
-    note: "Fixed V1 estimate from the reception location to the municipality area.",
-    and: "and",
-  };
-}
-
 export function MunicipalityTravelEstimate({
   locale,
   destination,
@@ -141,17 +125,15 @@ export function MunicipalityTravelEstimate({
   }
 
   if (kioskMode && kioskEstimate) {
-    const kioskCopy = getKioskTravelCopy(locale);
-
     return (
       <div className="mt-3 rounded-[1.2rem] bg-white/70 px-3.5 py-3 ring-1 ring-slate-900/6">
         <div className="min-w-0">
           <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500">{copy.title}</p>
           <p dir="auto" className="mt-1 text-xs font-medium text-slate-700">
-            {kioskCopy.prefix} {formatDistance(locale, kioskEstimate.distanceKm)} km {kioskCopy.and} {formatMinutes(kioskEstimate.minutes, locale)} {copy.minutes}
+            {copy.kioskPrefix} {formatDistance(locale, kioskEstimate.distanceKm)} km {copy.kioskAnd} {formatMinutes(kioskEstimate.minutes, locale)} {copy.minutes}
           </p>
         </div>
-        <p className="mt-2 text-[10px] leading-4 text-slate-500">{kioskCopy.note}</p>
+        <p className="mt-2 text-[10px] leading-4 text-slate-500">{copy.kioskNote}</p>
       </div>
     );
   }
