@@ -85,9 +85,34 @@ function Invoke-JobindsatsRequest {
     [string]$Token
   )
 
-  Write-Host "GET $Uri"
-  $response = Invoke-WebRequest -UseBasicParsing -Uri $Uri -Headers @{ Authorization = "Bearer $Token"; Accept = "application/json" }
-  return Parse-JobindsatsJson -Raw $response.Content
+  # The GitHub runners sometimes cannot reach api.jobindsats.dk for a while,
+  # so retry connection errors, timeouts, 429 and 5xx with growing waits.
+  # Other HTTP errors (401, 404 ...) fail at once.
+  $waitSeconds = @(15, 45, 90, 180)
+  $maxAttempts = $waitSeconds.Count + 1
+
+  for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+    Write-Host "GET $Uri (attempt $attempt/$maxAttempts)"
+    try {
+      $response = Invoke-WebRequest -UseBasicParsing -TimeoutSec 120 -Uri $Uri -Headers @{ Authorization = "Bearer $Token"; Accept = "application/json" }
+      return Parse-JobindsatsJson -Raw $response.Content
+    } catch {
+      $statusCode = $null
+      if ($_.Exception.Response) {
+        $statusCode = [int]$_.Exception.Response.StatusCode
+      }
+
+      $retryable = ($null -eq $statusCode) -or ($statusCode -eq 408) -or ($statusCode -eq 429) -or ($statusCode -ge 500)
+      if (-not $retryable -or $attempt -eq $maxAttempts) {
+        throw
+      }
+
+      $wait = $waitSeconds[$attempt - 1]
+      $reason = if ($null -eq $statusCode) { $_.Exception.Message } else { "HTTP $statusCode" }
+      Write-Warning "Jobindsats request failed ($reason). Retrying in $wait seconds..."
+      Start-Sleep -Seconds $wait
+    }
+  }
 }
 
 function Convert-ToUtf8Json {
