@@ -31,7 +31,7 @@ test("a stale, missing or failing import produces a Danish alert with links", ()
   assert.ok(stale);
   assert.match(stale.text, /over 3 døgn/);
   assert.match(stale.text, /28\. november 2026/);
-  assert.match(stale.text, /actions\/workflows\/jobindsats-daily\.yml/);
+  assert.match(stale.text, /docker compose logs jobindsats-import/);
   assert.match(stale.text, /example\.test\/da\/admin/);
 
   const never = buildImportHealthAlert({ freshness: "never", lastCompletedAt: null, lastRunStatus: null }, { adminUrl });

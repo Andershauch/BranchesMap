@@ -28,8 +28,9 @@ This document defines responsibility boundaries even where final human names are
 
 Primary mechanism:
 
-- GitHub Actions workflow: `.github/workflows/jobindsats-daily.yml`
+- Docker container with its own scheduler on the import server: see `docs/jobindsats-import-server.md`
 - script entrypoint: `npm run jobindsats:daily`
+- manual fallback: GitHub Actions workflow `.github/workflows/jobindsats-daily.yml` (no schedule)
 
 Operational owner:
 

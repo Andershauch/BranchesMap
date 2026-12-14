@@ -1,15 +1,16 @@
 name: Jobindsats Daily Import
 
+# The daily import runs in Docker on the import server (docs/jobindsats-import-server.md),
+# because api.jobindsats.dk often drops connections from GitHub's runners. This workflow
+# is kept as a manual fallback only.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 4 * * *"
 
 jobs:
   import-jobindsats:
     # This workflow uses repository-level secrets; only run it from the production branch.
     if: github.ref == 'refs/heads/main'
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
@@ -41,7 +42,6 @@ jobs:
 
       - name: Tell the operations contact that the run failed
         if: failure()
-        shell: bash
         run: >-
           curl --silent --show-error --max-time 30 --request POST
           --header "x-follows-check-secret: $FOLLOW_CHECK_SECRET"

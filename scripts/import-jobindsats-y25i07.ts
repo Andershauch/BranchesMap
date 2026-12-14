@@ -1,9 +1,6 @@
 import "dotenv/config";
 
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { spawnSync } from "node:child_process";
 
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
@@ -21,10 +18,11 @@ import {
   type ProductIndustryCode,
 } from "../lib/server/jobindsats-category-mapping";
 import { enJobindsatsTitleTranslations } from "../lib/i18n/generated/jobindsats-title-translations";
+import { fetchJobindsatsJson } from "../lib/server/jobindsats-http";
 
-const IMPORT_OUTPUT_DIR = path.join(process.cwd(), "_tmp_jobindsats", "imports", JOBINDSATS_OPEN_POSITIONS_TABLE.toLowerCase());
-const DISCOVERY_SCRIPT_PATH = path.join(process.cwd(), "scripts", "jobindsats-discovery.ps1");
 const DEFAULT_TOP_TITLE_LIMIT = 50;
+const TABLE_PATH_ID = JOBINDSATS_OPEN_POSITIONS_TABLE.toLowerCase();
+const ESCO_TOTAL_LABEL = "Stillingsbetegnelse i alt";
 
 type MunicipalityScopeRow = {
   id: string;
@@ -34,8 +32,14 @@ type MunicipalityScopeRow = {
   isActive: boolean;
 };
 
+type JobindsatsValue = { value_id: string; value_name: string };
+
 type JobindsatsTableDetail = {
   periods?: Array<{ periodtype_id: string; values?: Array<{ period_id: string }> }>;
+  dimensions?: Array<{
+    dimension_id: string;
+    hierarchies?: Array<{ hierarchy_id: string; levels?: Array<{ values?: JobindsatsValue[] }> }>;
+  }>;
 };
 
 type JobindsatsDataResponse = {
@@ -117,36 +121,40 @@ function createPrismaClient() {
   return { prisma, pool };
 }
 
-function runDiscoveryCommand(args: string[]) {
-  const result = spawnSync(
-    "powershell",
-    ["-ExecutionPolicy", "Bypass", "-File", DISCOVERY_SCRIPT_PATH, ...args],
-    {
-      cwd: process.cwd(),
-      encoding: "utf8",
-      stdio: "pipe",
-    },
-  );
+function requireToken() {
+  const token = process.env.JOBINDSATS_API_TOKEN?.trim();
 
-  if (result.status !== 0) {
-    throw new Error(
-      [
-        `Jobindsats discovery command failed: powershell ${args.join(" ")}`,
-        result.stdout?.trim(),
-        result.stderr?.trim(),
-      ]
-        .filter(Boolean)
-        .join("\n"),
-    );
+  if (!token) {
+    throw new Error("JOBINDSATS_API_TOKEN is required.");
   }
+
+  return token;
 }
 
-function readJsonFile<T>(filePath: string): T {
-  if (!existsSync(filePath)) {
-    throw new Error(`Expected import artifact not found: ${filePath}`);
-  }
+/**
+ * Cloud networks are sometimes cut off from api.jobindsats.dk for a while, so a failed
+ * connection is retried with growing waits (about 5.5 minutes in all) before the run gives up.
+ */
+function requestJobindsats<T>(path: string, searchParams: URLSearchParams) {
+  return fetchJobindsatsJson<T>(path, {
+    token: requireToken(),
+    searchParams,
+    timeoutMs: 60_000,
+    retryDelaysMs: [15_000, 45_000, 90_000, 180_000],
+    onRetry: ({ attempt, waitMs, reason }) =>
+      console.warn(`Jobindsats request failed (${reason}). Attempt ${attempt} of 5; retrying in ${waitMs / 1000} s.`),
+  });
+}
 
-  return JSON.parse(readFileSync(filePath, "utf8")) as T;
+function findValueIds(metadata: JobindsatsTableDetail, dimensionId: string, valueName: string, hierarchyId?: string) {
+  return (metadata.dimensions ?? [])
+    .filter((dimension) => dimension.dimension_id === dimensionId)
+    .flatMap((dimension) => dimension.hierarchies ?? [])
+    .filter((hierarchy) => !hierarchyId || hierarchy.hierarchy_id === hierarchyId)
+    .flatMap((hierarchy) => hierarchy.levels ?? [])
+    .flatMap((level) => level.values ?? [])
+    .filter((value) => value.value_name === valueName)
+    .map((value) => value.value_id);
 }
 
 function createTitleKey(label: string) {
@@ -242,23 +250,11 @@ async function getIndustryMap(prisma: PrismaClient) {
   return new Map(industries.map((industry) => [industry.code, industry.id]));
 }
 
-function resolveLatestPeriod(periodArg: string | null) {
-  const metadataOutputName = `table-${JOBINDSATS_OPEN_POSITIONS_TABLE.toLowerCase()}-import`;
+function fetchTableMetadata() {
+  return requestJobindsats<JobindsatsTableDetail>(`/table/${TABLE_PATH_ID}`, new URLSearchParams({ format: "json" }));
+}
 
-  runDiscoveryCommand([
-    "-Mode",
-    "table",
-    "-TableId",
-    JOBINDSATS_OPEN_POSITIONS_TABLE,
-    "-OutputDir",
-    IMPORT_OUTPUT_DIR,
-    "-OutputName",
-    metadataOutputName,
-  ]);
-
-  const metadataPath = path.join(IMPORT_OUTPUT_DIR, `${metadataOutputName}.json`);
-  const metadata = readJsonFile<JobindsatsTableDetail>(metadataPath);
-
+function resolveLatestPeriod(metadata: JobindsatsTableDetail, periodArg: string | null) {
   if (periodArg) {
     return periodArg;
   }
@@ -272,50 +268,34 @@ function resolveLatestPeriod(periodArg: string | null) {
   return latestPeriod;
 }
 
-function fetchMunicipalityTotals(period: string, municipality: MunicipalityScopeRow) {
-  const outputName = `total-${municipality.slug}`;
+function resolveEscoTotalId(metadata: JobindsatsTableDetail) {
+  const escoTotalId = findValueIds(metadata, "_esco_uri", ESCO_TOTAL_LABEL)[0];
 
-  runDiscoveryCommand([
-    "-Mode",
-    "data",
-    "-TableId",
-    JOBINDSATS_OPEN_POSITIONS_TABLE,
-    "-Period",
-    period,
-    "-Area",
-    municipality.name,
-    "-Esco",
-    "Stillingsbetegnelse i alt",
-    "-OutputDir",
-    IMPORT_OUTPUT_DIR,
-    "-OutputName",
-    outputName,
-  ]);
+  if (!escoTotalId) {
+    throw new Error(`Stillingsbetegnelse '${ESCO_TOTAL_LABEL}' was not found in Jobindsats v3 metadata.`);
+  }
 
-  return readJsonFile<JobindsatsDataResponse>(path.join(IMPORT_OUTPUT_DIR, `${outputName}.json`));
+  return escoTotalId;
 }
 
-function fetchMunicipalityTitles(period: string, municipality: MunicipalityScopeRow) {
-  const outputName = `titles-${municipality.slug}`;
+/** `escoValue` is one occupation id, or "*" for every occupation. */
+function fetchMunicipalityData(metadata: JobindsatsTableDetail, period: string, municipality: MunicipalityScopeRow, escoValue: string) {
+  const areaId = findValueIds(metadata, "_omrade", municipality.name, "_nykom")[0];
 
-  runDiscoveryCommand([
-    "-Mode",
-    "data",
-    "-TableId",
-    JOBINDSATS_OPEN_POSITIONS_TABLE,
-    "-Period",
-    period,
-    "-Area",
-    municipality.name,
-    "-Esco",
-    "*",
-    "-OutputDir",
-    IMPORT_OUTPUT_DIR,
-    "-OutputName",
-    outputName,
-  ]);
+  if (!areaId) {
+    throw new Error(`Municipality '${municipality.name}' was not found in Jobindsats v3 metadata.`);
+  }
 
-  return readJsonFile<JobindsatsDataResponse>(path.join(IMPORT_OUTPUT_DIR, `${outputName}.json`));
+  return requestJobindsats<JobindsatsDataResponse>(
+    `/data/${TABLE_PATH_ID}`,
+    new URLSearchParams({
+      "mgroup.*": "*",
+      "period.M": period,
+      "hierarchy._nykom": areaId,
+      "hierarchy._esco_uri": escoValue,
+      format: "json",
+    }),
+  );
 }
 
 function buildMunicipalityPayload(
@@ -419,152 +399,123 @@ function buildMunicipalityPayload(
   };
 }
 
-async function persistImport(
-  prisma: PrismaClient,
-  period: string,
-  payloads: MunicipalityImportPayload[],
-) {
-  const run = await prisma.importRun.create({
-    data: {
-      source: JOBINDSATS_SOURCE,
-      sourceTable: JOBINDSATS_OPEN_POSITIONS_TABLE,
-      status: "running",
-      period,
-      metadata: {
-        municipalityCount: payloads.length,
-      },
-    },
-  });
-
-  try {
-    for (const payload of payloads) {
-      await prisma.municipalityJobSourceSnapshot.upsert({
-        where: {
-          municipalityId_source_sourceTable_period: {
-            municipalityId: payload.municipalityId,
-            source: JOBINDSATS_SOURCE,
-            sourceTable: JOBINDSATS_OPEN_POSITIONS_TABLE,
-            period: payload.period,
-          },
-        },
-        update: {
-          importRunId: run.id,
-          totalOpenPositions: payload.totalOpenPositions,
-          dailyAverageOpenPositions: payload.dailyAverageOpenPositions,
-          newlyPostedPositions: payload.newlyPostedPositions,
-          fetchedAt: new Date(),
-          topTitles: {
-            deleteMany: {},
-            createMany: {
-              data: payload.topTitles.map((title) => ({
-                rank: title.rank,
-                titleKey: title.titleKey,
-                titleLabel: title.titleLabel,
-                openPositions: title.openPositions,
-              })),
-            },
-          },
-          categories: {
-            deleteMany: {},
-            createMany: {
-              data: payload.categoryCounts.map((entry) => ({
-                industryId: entry.industryId,
-                rank: entry.rank,
-                openPositions: entry.openPositions,
-              })),
-            },
-          },
-        },
-        create: {
+async function persistImport(prisma: PrismaClient, runId: string, payloads: MunicipalityImportPayload[]) {
+  for (const payload of payloads) {
+    await prisma.municipalityJobSourceSnapshot.upsert({
+      where: {
+        municipalityId_source_sourceTable_period: {
           municipalityId: payload.municipalityId,
-          importRunId: run.id,
           source: JOBINDSATS_SOURCE,
           sourceTable: JOBINDSATS_OPEN_POSITIONS_TABLE,
           period: payload.period,
-          totalOpenPositions: payload.totalOpenPositions,
-          dailyAverageOpenPositions: payload.dailyAverageOpenPositions,
-          newlyPostedPositions: payload.newlyPostedPositions,
-          fetchedAt: new Date(),
-          topTitles: {
-            createMany: {
-              data: payload.topTitles.map((title) => ({
-                rank: title.rank,
-                titleKey: title.titleKey,
-                titleLabel: title.titleLabel,
-                openPositions: title.openPositions,
-              })),
-            },
-          },
-          categories: {
-            createMany: {
-              data: payload.categoryCounts.map((entry) => ({
-                industryId: entry.industryId,
-                rank: entry.rank,
-                openPositions: entry.openPositions,
-              })),
-            },
+        },
+      },
+      update: {
+        importRunId: runId,
+        totalOpenPositions: payload.totalOpenPositions,
+        dailyAverageOpenPositions: payload.dailyAverageOpenPositions,
+        newlyPostedPositions: payload.newlyPostedPositions,
+        fetchedAt: new Date(),
+        topTitles: {
+          deleteMany: {},
+          createMany: {
+            data: payload.topTitles.map((title) => ({
+              rank: title.rank,
+              titleKey: title.titleKey,
+              titleLabel: title.titleLabel,
+              openPositions: title.openPositions,
+            })),
           },
         },
-      });
-    }
-
-    const englishSeedMap = buildEnglishSeedMap();
-    const importedTitles = [
-      ...new Set(
-        payloads.flatMap((payload) =>
-          payload.topTitles.map((title) => normalizeJobindsatsText(title.titleLabel)).filter(Boolean),
-        ),
-      ),
-    ];
-    const existingTranslationRows = await prisma.jobindsatsTitleTranslation.findMany({
-      where: {
-        daKey: {
-          in: importedTitles,
+        categories: {
+          deleteMany: {},
+          createMany: {
+            data: payload.categoryCounts.map((entry) => ({
+              industryId: entry.industryId,
+              rank: entry.rank,
+              openPositions: entry.openPositions,
+            })),
+          },
         },
       },
-      select: {
-        daKey: true,
-      },
-    });
-    const existingKeys = new Set(existingTranslationRows.map((row) => row.daKey));
-    const missingTranslationRows = importedTitles
-      .filter((title) => !existingKeys.has(title))
-      .map((title) => ({
-        daKey: title,
-        en: englishSeedMap.get(title) ?? title,
-      }));
-
-    if (missingTranslationRows.length > 0) {
-      await prisma.jobindsatsTitleTranslation.createMany({
-        data: missingTranslationRows,
-        skipDuplicates: true,
-      });
-    }
-
-    await prisma.importRun.update({
-      where: { id: run.id },
-      data: {
-        status: "completed",
-        finishedAt: new Date(),
-        metadata: {
-          municipalityCount: payloads.length,
-          importedSlugs: payloads.map((payload) => payload.municipalitySlug),
-          newTranslationRows: missingTranslationRows.length,
+      create: {
+        municipalityId: payload.municipalityId,
+        importRunId: runId,
+        source: JOBINDSATS_SOURCE,
+        sourceTable: JOBINDSATS_OPEN_POSITIONS_TABLE,
+        period: payload.period,
+        totalOpenPositions: payload.totalOpenPositions,
+        dailyAverageOpenPositions: payload.dailyAverageOpenPositions,
+        newlyPostedPositions: payload.newlyPostedPositions,
+        fetchedAt: new Date(),
+        topTitles: {
+          createMany: {
+            data: payload.topTitles.map((title) => ({
+              rank: title.rank,
+              titleKey: title.titleKey,
+              titleLabel: title.titleLabel,
+              openPositions: title.openPositions,
+            })),
+          },
+        },
+        categories: {
+          createMany: {
+            data: payload.categoryCounts.map((entry) => ({
+              industryId: entry.industryId,
+              rank: entry.rank,
+              openPositions: entry.openPositions,
+            })),
+          },
         },
       },
     });
-  } catch (error) {
-    await prisma.importRun.update({
-      where: { id: run.id },
-      data: {
-        status: "failed",
-        finishedAt: new Date(),
-        errorMessage: error instanceof Error ? error.message : "Unknown import error.",
-      },
-    });
-
-    throw error;
   }
+
+  const englishSeedMap = buildEnglishSeedMap();
+  const importedTitles = [
+    ...new Set(
+      payloads.flatMap((payload) =>
+        payload.topTitles.map((title) => normalizeJobindsatsText(title.titleLabel)).filter(Boolean),
+      ),
+    ),
+  ];
+  const existingTranslationRows = await prisma.jobindsatsTitleTranslation.findMany({
+    where: {
+      daKey: {
+        in: importedTitles,
+      },
+    },
+    select: {
+      daKey: true,
+    },
+  });
+  const existingKeys = new Set(existingTranslationRows.map((row) => row.daKey));
+  const missingTranslationRows = importedTitles
+    .filter((title) => !existingKeys.has(title))
+    .map((title) => ({
+      daKey: title,
+      en: englishSeedMap.get(title) ?? title,
+    }));
+
+  if (missingTranslationRows.length > 0) {
+    await prisma.jobindsatsTitleTranslation.createMany({
+      data: missingTranslationRows,
+      skipDuplicates: true,
+    });
+  }
+
+  await prisma.importRun.update({
+    where: { id: runId },
+    data: {
+      status: "completed",
+      finishedAt: new Date(),
+      metadata: {
+        municipalityCount: payloads.length,
+        importedSlugs: payloads.map((payload) => payload.municipalitySlug),
+        newTranslationRows: missingTranslationRows.length,
+      },
+    },
+  });
 }
 
 async function main() {
@@ -579,25 +530,54 @@ async function main() {
       throw new Error("No active municipalities found. Seed the database before importing Jobindsats data.");
     }
 
-    const period = resolveLatestPeriod(periodArg);
-    const payloads: MunicipalityImportPayload[] = [];
+    // The run is recorded before anything is fetched, so a failed connection also shows in
+    // the admin overview and in the daily health check.
+    const run = await prisma.importRun.create({
+      data: {
+        source: JOBINDSATS_SOURCE,
+        sourceTable: JOBINDSATS_OPEN_POSITIONS_TABLE,
+        status: "running",
+        period: periodArg,
+        metadata: { municipalityCount: municipalities.length },
+      },
+    });
 
-    for (const municipality of municipalities) {
-      console.log(`Importing ${municipality.name} for ${period}...`);
+    try {
+      const metadata = await fetchTableMetadata();
+      const period = resolveLatestPeriod(metadata, periodArg);
+      const escoTotalId = resolveEscoTotalId(metadata);
+      const payloads: MunicipalityImportPayload[] = [];
 
-      const totalResponse = fetchMunicipalityTotals(period, municipality);
-      const titleResponse = fetchMunicipalityTitles(period, municipality);
+      await prisma.importRun.update({ where: { id: run.id }, data: { period } });
 
-      payloads.push(
-        buildMunicipalityPayload(municipality, period, totalResponse, titleResponse, topTitleLimit, industryMap),
+      for (const municipality of municipalities) {
+        console.log(`Importing ${municipality.name} for ${period}...`);
+
+        const totalResponse = await fetchMunicipalityData(metadata, period, municipality, escoTotalId);
+        const titleResponse = await fetchMunicipalityData(metadata, period, municipality, "*");
+
+        payloads.push(
+          buildMunicipalityPayload(municipality, period, totalResponse, titleResponse, topTitleLimit, industryMap),
+        );
+      }
+
+      await persistImport(prisma, run.id, payloads);
+
+      console.log(
+        `Jobindsats import completed for ${payloads.length} municipalities (${JOBINDSATS_OPEN_POSITIONS_TABLE}, ${period}).`,
       );
+    } catch (error) {
+      await prisma.importRun.update({
+        where: { id: run.id },
+        data: {
+          status: "failed",
+          finishedAt: new Date(),
+          errorMessage: error instanceof Error ? error.message : "Unknown import error.",
+        },
+      });
+
+      throw error;
     }
-
-    await persistImport(prisma, period, payloads);
-
-    console.log(
-      `Jobindsats import completed for ${payloads.length} municipalities (${JOBINDSATS_OPEN_POSITIONS_TABLE}, ${period}).`,
-    );
   } finally {
     await prisma.$disconnect();
     await pool.end();

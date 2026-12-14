@@ -1,6 +1,7 @@
 import "server-only";
 
-const JOBINDSATS_API_BASE_URL = "https://api.jobindsats.dk/v3";
+import { fetchJobindsatsJson } from "@/lib/server/jobindsats-http";
+
 const REQUEST_TIMEOUT_MS = 15000;
 
 export type JobindsatsSubject = { subject_id: string | number; subject_name: string };
@@ -78,40 +79,7 @@ async function fetchJobindsats<T>(path: string, searchParams?: URLSearchParams) 
     throw new Error("JOBINDSATS_API_TOKEN is not configured.");
   }
 
-  const url = new URL(`${JOBINDSATS_API_BASE_URL}${path}`);
-  if (searchParams) {
-    url.search = searchParams.toString();
-  }
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-  try {
-    const response = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        accept: "application/json",
-      },
-      cache: "no-store",
-      signal: controller.signal,
-    });
-
-    if (!response.ok) {
-      throw new Error(
-        `Jobindsats request failed (${response.status} ${response.statusText}).`,
-      );
-    }
-
-    return (await response.json()) as T;
-  } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
-      throw new Error(`Jobindsats request timed out after ${REQUEST_TIMEOUT_MS}ms.`);
-    }
-
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-  }
+  return fetchJobindsatsJson<T>(path, { token, searchParams, timeoutMs: REQUEST_TIMEOUT_MS });
 }
 
 export function normalizeJobindsatsTableId(tableId: string) {

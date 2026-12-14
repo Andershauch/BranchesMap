@@ -32,7 +32,7 @@ function formatWhen(date: Date) {
 function footer(adminUrl: string) {
   return [
     "",
-    `Se kørslerne: ${importWorkflowUrl}`,
+    "Importen kører i Docker på importserveren. Se loggen med: docker compose logs jobindsats-import",
     `Adminoversigten: ${adminUrl}`,
     "",
     "Beskeden kommer fra JOBVEJ og sendes kun, når der er noget at gøre.",
@@ -67,8 +67,9 @@ export function buildWorkflowFailureAlert({ runId, adminUrl }: { runId: string |
   return {
     subject: "JOBVEJ: Det daglige Jobindsats-job fejlede",
     text: [
-      "Det daglige job, der henter tal fra Jobindsats, fejlede i GitHub Actions.",
+      "En manuel kørsel af Jobindsats-importen i GitHub Actions fejlede.",
       ...(runLine ? [runLine] : []),
+      `Se kørslerne: ${importWorkflowUrl}`,
       footer(adminUrl),
     ].join("\n"),
   };
