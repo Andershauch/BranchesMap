@@ -18,6 +18,18 @@
 - [ ] Opdater de gamle projekt- og branch-id'er i driftsdokumentationen.
 - [ ] Afklar øvrig databehandling uden for EU: GitHub Actions-runners (jobs med databaseadgang), Resend, logs og backups.
 
+## Åben opgave - tydeligere ikoner (noteret 2026-12-15)
+
+**Problem:** Ikonerne i appen er for svære at tyde. Mange brugere kan ikke se, hvad et ikon betyder, uden at gætte.
+
+**Mål:** Ikonografien skal være læsbar for flere mennesker, også for brugere med svagt syn, lav digital erfaring, få danskkundskaber eller kognitive vanskeligheder.
+
+- [ ] Gennemgå alle ikoner i appen (kort, branchevisning, knapper, navigation, kiosk) og notér, hvor de bruges, og hvad de skal betyde.
+- [ ] Test med nogle få rigtige brugere, hvilke ikoner de ikke forstår.
+- [ ] Vælg en retning: fx tekst ved siden af ikonerne, ét samlet ikonsæt, større ikoner og bedre kontrast, eller færre ikoner.
+- [ ] Tjek mod WCAG 2.1 AA: kontrast, størrelse på klikflader og tekstalternativer for skærmlæsere.
+- [ ] Husk branchernes emoji-ikoner fra databasen (fx 💼 og 🏭). De ser forskellige ud på forskellige enheder.
+
 ## Første fundamentkrav - danske tegn og UTF-8
 
 Hele projektet skal fra dag 1 kunne håndtere danske tegn korrekt, inklusive `æ`, `ø`, `å`, `Æ`, `Ø`, `Å` og andre almindelige Unicode-tegn.
