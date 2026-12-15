@@ -1,0 +1,11 @@
+# Only what the Jobindsats import needs goes into the image.
+*
+!package.json
+!package-lock.json
+!prisma.config.ts
+!prisma/
+!tsconfig.json
+!data/
+!lib/
+!scripts/
+lib/i18n/generated/

@@ -11,7 +11,7 @@ It is intentionally practical for the real V1 operating model:
 - low traffic
 - manual operations oversight
 - Vercel-hosted web app
-- GitHub Actions-driven daily import job
+- daily import job in Docker on the import server (`docs/jobindsats-import-server.md`)
 
 ## Monitoring surfaces
 
@@ -22,9 +22,9 @@ The current V1 monitoring surface is split across four places:
    - use for runtime errors visible in logs
    - use for environment/config regressions after deploy
 
-2. GitHub Actions workflow history
-   - use for daily import job health
-   - workflow: `.github/workflows/jobindsats-daily.yml`
+2. Admin overview and the import server log
+   - use for daily import job health: the admin page shows the last completed import, and every attempt is an `ImportRun` row
+   - log: `docker compose logs jobindsats-import`
 
 3. Admin UI recent security events
    - use for quick inspection of recent security-related audit events
@@ -53,12 +53,12 @@ Confirm:
 
 Where:
 
-- GitHub Actions
-- workflow: `Jobindsats Daily Import`
+- admin overview (Jobindsats import card)
+- import server: `docker compose logs jobindsats-import`
 
 Confirm:
 
-- latest scheduled or manual run succeeded
+- latest run succeeded
 - no repeated failures are piling up
 - failure, if any, has a known reason and owner
 
@@ -99,7 +99,7 @@ Run once per week.
 Check:
 
 - Vercel deployment history
-- GitHub Actions history
+- import server log (`docker compose logs jobindsats-import`)
 - security event pattern for the last 7 days
 
 Goal:

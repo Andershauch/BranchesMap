@@ -1,0 +1,16 @@
+# Jobindsats import server. The website itself runs on Vercel.
+services:
+  jobindsats-import:
+    build:
+      context: .
+      dockerfile: Dockerfile.jobindsats-import
+    restart: unless-stopped
+    # DATABASE_URL and JOBINDSATS_API_TOKEN. The file is git-ignored; see .env.import.example.
+    env_file: .env.import.local
+    environment:
+      NODE_ENV: production
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
